@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIFTY LTP Calculator — Pure NSE Option Chain</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --itm-bg: #fffbeb;
+      --cell-blue: #93c5fd;
+      --cell-blue-border: #3b82f6;
+      --cell-yellow: #fde047;
+      --cell-yellow-border: #eab308;
+      --cell-green: #86efac;
+      --cell-red: #fca5a5;
+      --res-red: #dc2626;
+      --res-red-bg: #fef2f2;
+      --sup-green: #16a34a;
+      --sup-green-bg: #f0fdf4;
+      --warn-yellow: #ca8a04;
+      --warn-yellow-bg: #fefce8;
+      --info-blue: #2563eb;
+      --info-blue-bg: #eff6ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    /* TOP CONTROL BAR */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .bar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    select, .btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    select:focus, .btn:focus { outline: 2px solid #93c5fd; }
+    .btn:hover { background: #f8fafc; }
+    .btn.active {
+      background: #1e293b;
+      color: #fff;
+      border-color: #1e293b;
+    }
+    .btn.spot-on {
+      background: #2563eb;
+      color: #fff;
+      border-color: #1d4ed8;
+    }
+    .btn.live-on {
+      background: #16a34a;
+      color: #fff;
+      border-color: #15803d;
+    }
+    .lot-badge {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-weight: 700;
+      font-size: 11px;
+      color: #334155;
+    }
+
+    /* CENTER SCENARIO BANNER */
+    .scenario-banner {
+      padding: 5px 14px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s ease;
+    }
+    .scenario-banner:hover { transform: translateY(-1px); }
+    .banner-green { background: #dcfce7; color: #166534; border-color: #22c55e; }
+    .banner-red { background: #fee2e2; color: #991b1b; border-color: #ef4444; }
+    .banner-yellow { background: #fef9c3; color: #854d0e; border-color: #eab308; }
+    .banner-blue { background: #dbeafe; color: #1e40af; border-color: #3b82f6; }
+
+    /* SUB BAR */
+    .subbar {
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      padding: 4px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+    }
+    .sub-metric { display: inline-flex; align-items: center; gap: 5px; }
+    .sub-label { color: var(--muted); font-weight: 600; }
+    .sub-val { font-weight: 700; }
+    .pos { color: #15803d; }
+    .neg { color: #dc2626; }
+
+    /* DUAL RISK STRIP */
+    .risk-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--bg);
+    }
+    .risk-card {
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: grid;
+      grid-template-columns: 95px repeat(4, 1fr);
+      overflow: hidden;
+    }
+    .risk-title {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 5px 6px;
+      color: #fff;
+      text-align: center;
+    }
+    .risk-res .risk-title { background: var(--res-red); }
+    .risk-sup .risk-title { background: var(--sup-green); }
+    .risk-box {
+      padding: 4px 6px;
+      border-left: 1px solid var(--border-light);
+      text-align: center;
+    }
+    .risk-box .rk-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .risk-box .rk-val {
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 1px;
+    }
+    .risk-res .rk-val { color: #b91c1c; }
+    .risk-sup .rk-val { color: #15803d; }
+
+    /* MAIN WORKSPACE */
+    .workspace {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 0 10px 16px;
+    }
+    .chain-panel {
+      flex: 1;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .chart-placeholder {
+      width: 380px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      display: none;
+    }
+    .chart-placeholder.open { display: block; }
+
+    /* RESISTANCE / SUPPORT HEADER BAR */
+    .sr-header {
+      display: grid;
+      grid-template-columns: 1fr 120px 1fr;
+      border-bottom: 1px solid var(--border);
+    }
+    .sr-box {
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sr-res { background: var(--res-red-bg); border-right: 1px solid var(--border); }
+    .sr-sup { background: var(--sup-green-bg); border-left: 1px solid var(--border); }
+    .sr-mid {
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 11px;
+      color: #334155;
+    }
+    .sr-tag {
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sr-res .sr-tag { color: #b91c1c; }
+    .sr-sup .sr-tag { color: #15803d; }
+    .pressure-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: #334155;
+    }
+
+    /* OPTION CHAIN TABLE */
+    .table-wrap {
+      overflow-x: auto;
+      width: 100%;
+    }
+    table.oc-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      min-width: 1140px;
+    }
+    table.oc-table th {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 6px 3px;
+      border-bottom: 1.5px solid var(--border);
+      border-right: 1px solid var(--border-light);
+      text-align: center;
+      white-space: nowrap;
+    }
+    table.oc-table th.th-strike {
+      background: #1e293b;
+      color: #fff;
+      width: 74px;
+    }
+    table.oc-table th.th-rev { width: 82px; background: #e2e8f0; }
+    table.oc-table th.th-metric { width: 96px; }
+    table.oc-table th.th-oichg { width: 78px; }
+    table.oc-table th.th-small { width: 52px; }
+
+    table.oc-table td {
+      padding: 4px 3px;
+      border-bottom: 1px solid var(--border-light);
+      border-right: 1px solid var(--border-light);
+      text-align: center;
+      vertical-align: middle;
+      font-variant-numeric: tabular-nums;
+      background: #fff;
+    }
+    table.oc-table td.itm { background: var(--itm-bg); }
+    table.oc-table td.cell-blue {
+      background: var(--cell-blue) !important;
+      box-shadow: inset 0 0 0 1px var(--cell-blue-border);
+      font-weight: 700;
+    }
+    table.oc-table td.cell-yellow {
+      background: var(--cell-yellow) !important;
+      box-shadow: inset 0 0 0 1px var(--cell-yellow-border);
+      font-weight: 700;
+    }
+    table.oc-table td.cell-green {
+      background: var(--cell-green) !important;
+      font-weight: 700;
+      color: #14532d;
+    }
+    table.oc-table td.cell-red {
+      background: var(--cell-red) !important;
+      font-weight: 700;
+      color: #7f1d1d;
+    }
+
+    /* 4-LINE METRIC CELL */
+    .m-val { font-size: 11.5px; font-weight: 700; color: #0f172a; }
+    .m-pct { font-size: 10px; font-weight: 700; color: #334155; }
+    .m-vel { font-size: 9.5px; font-weight: 700; }
+    .m-vel.up { color: #15803d; }
+    .m-vel.dn { color: #dc2626; }
+    .m-vel.flat { color: #94a3b8; }
+    .acc-pill {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .acc-1 { background: #facc15; color: #422006; border: 1px solid #ca8a04; }
+    .acc-2 { background: #e2e8f0; color: #334155; border: 1px solid #94a3b8; }
+
+    /* STRIKE & REVERSAL CELLS */
+    td.td-strike {
+      background: #f8fafc !important;
+      font-weight: 800;
+      font-size: 12px;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    td.td-strike:hover { background: #e2e8f0 !important; }
+    td.td-strike.atm-strike {
+      background: #dbeafe !important;
+      color: #1d4ed8;
+    }
+    td.td-rev {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    td.td-rev:hover { background: #e0f2fe !important; }
+    .rev-break {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 4px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .rev-bo { background: #dcfce7; color: #166534; }
+    .rev-bd { background: #fee2e2; color: #991b1b; }
+    .ltp-main { font-weight: 800; font-size: 11.5px; }
+    .ltp-chg { font-size: 9.5px; font-weight: 700; }
+
+    /* IMAGINARY LINE ROW */
+    tr.imaginary-row td {
+      background: #1e293b !important;
+      color: #fff;
+      padding: 5px 8px;
+      border-top: 2px dashed #facc15;
+      border-bottom: 2px dashed #facc15;
+    }
+    .imag-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .imag-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .imag-badge {
+      background: #334155;
+      border: 1px solid #475569;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .imag-badge.wtt { border-color: #22c55e; color: #86efac; }
+    .imag-badge.wtb { border-color: #ef4444; color: #fca5a5; }
+    .spot-pill {
+      background: #facc15;
+      color: #0f172a;
+      border: none;
+      border-radius: 5px;
+      padding: 3px 12px;
+      font-weight: 900;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .spot-pill:hover { background: #fde047; }
+
+    /* TOTALS ROW */
+    tr.totals-row td {
+      background: #f1f5f9 !important;
+      font-weight: 800;
+      font-size: 11px;
+      border-top: 2px solid #94a3b8;
+      padding: 6px 4px;
+    }
+    .diff-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 6px 10px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 700;
+      flex-wrap: wrap;
+    }
+
+    /* MODALS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      width: 100%;
+      max-width: 780px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+    }
+    .modal.modal-sm { max-width: 420px; }
+    .modal-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+    }
+    .modal-head h3 { font-size: 14px; font-weight: 800; }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+    .modal-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+    }
+    .tab-row {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px 0;
+      background: #f8fafc;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      border-radius: 6px 6px 0 0;
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: #fff;
+      color: #0f172a;
+      border-color: var(--border);
+    }
+
+    table.modal-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+    table.modal-table th, table.modal-table td {
+      border: 1px solid var(--border-light);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    table.modal-table th { background: #f1f5f9; font-weight: 800; }
+    tr.active-coa { background: #fef9c3; font-weight: 700; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .setting-row input[type="number"] {
+      width: 90px;
+      height: 30px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-weight: 700;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .kv-card {
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .kv-card .k { font-size: 10.5px; color: var(--muted); font-weight: 700; }
+    .kv-card .v { font-size: 14px; font-weight: 800; margin-top: 2px; }
+
+    .error-banner {
+      margin: 8px 10px;
+      padding: 8px 12px;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #ef4444;
+      border-radius: 6px;
+      font-weight: 700;
+      display: none;
+    }
+
+    @media (max-width: 960px) {
+      .risk-strip { grid-template-columns: 1fr; }
+      .sr-header { grid-template-columns: 1fr; }
+      .workspace { flex-direction: column; }
+      .chart-placeholder { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP CONTROL BAR -->
+  <header class="topbar">
+    <div class="bar-group">
+      <select id="symbolSelect" title="NSE Index">
+        <option value="NIFTY">NIFTY</option>
+        <option value="BANKNIFTY">BANKNIFTY</option>
+        <option value="FINNIFTY">FINNIFTY</option>
+        <option value="MIDCPNIFTY">MIDCPNIFTY</option>
+        <option value="SENSEX">SENSEX</option>
+      </select>
+      <select id="expirySelect" title="Expiry Date">
+        <option value="">Loading expiry...</option>
+      </select>
+      <button id="spotToggleBtn" class="btn spot-on" title="Toggle SPOT Reversals vs Option LTP">SPOT: ON</button>
+      <span id="lotBadge" class="lot-badge">LOT: --</span>
+    </div>
+
+    <div id="scenarioBanner" class="scenario-banner banner-blue" title="Click for COA 1.0 Matrix & Shift Logs">
+      <span id="scenarioText">LOADING LTP ENGINE...</span>
+      <span style="font-size:10px;opacity:0.8;">▼ COA 1.0</span>
+    </div>
+
+    <div class="bar-group">
+      <button id="liveToggleBtn" class="btn live-on" title="Auto-refresh every 5s">● Live</button>
+      <button id="refreshBtn" class="btn" title="Refresh Now">↻</button>
+      <button id="compareBtn" class="btn" title="Compare Mode (Step 7)">Compare</button>
+      <button id="chainBtn" class="btn active">Chain</button>
+      <button id="candleBtn" class="btn" title="Toggle Right Chart Panel">Candle</button>
+      <button id="aiLtpBtn" class="btn" title="AI LTP Mode (Step 6)">AI LTP</button>
+      <button id="scalperBtn" class="btn" title="2026 Scalper / Accretion Settings">⚙ Scalper</button>
+    </div>
+  </header>
+
+  <!-- SUB STATUS BAR -->
+  <div class="subbar">
+    <div class="bar-group" style="gap:14px;">
+      <span class="sub-metric"><span class="sub-label">IST:</span> <span id="istClock" class="sub-val">--</span></span>
+      <span class="sub-metric"><span class="sub-label">SPOT:</span> <span id="subSpot" class="sub-val">--</span></span>
+      <span class="sub-metric"><span class="sub-label">EXPIRY:</span> <span id="subExpiry" class="sub-val">--</span></span>
+    </div>
+    <div class="bar-group" style="gap:12px;">
+      <span class="sub-metric"><span class="sub-label">SCALPER:</span> <span id="scalperStatusText" class="sub-val">ON (≥0%)</span></span>
+      <span class="sub-metric"><span class="sub-label">REDIS:</span> <span id="redisStatusText" class="sub-val">--</span></span>
+    </div>
+  </div>
+
+  <div id="errorBanner" class="error-banner"></div>
+
+  <!-- DUAL RISK STRIP -->
+  <section class="risk-strip">
+    <div class="risk-card risk-res">
+      <div class="risk-title">RESISTANCE<br><span style="font-size:9px;font-weight:600;opacity:0.9;">(PE SIDE)</span></div>
+      <div class="risk-box"><div class="rk-lbl">Risky</div><div id="resRisky" class="rk-val">--</div></div>
+      <div class="risk-box"><div class="rk-lbl">Moderate</div><div id="resModerate" class="rk-val">--</div></div>
+      <div class="risk-box"><div class="rk-lbl">Max Pain (SL)</div><div id="resMaxPain" class="rk-val">--</div></div>
+      <div class="risk-box"><div class="rk-lbl">Max Gain</div><div id="resMaxGain" class="rk-val">--</div></div>
+    </div>
+
+    <div class="risk-card risk-sup">
+      <div class="risk-title">SUPPORT<br><span style="font-size:9px;font-weight:600;opacity:0.9;">(CE SIDE)</span></div>
+      <div class="risk-box"><div class="rk-lbl">Risky</div><div id="supRisky" class="rk-val">--</div></div>
+      <div class="risk-box"><div class="rk-lbl">Moderate</div><div id="supModerate" class="rk-val">--</div></div>
+      <div class="risk-box"><div class="rk-lbl">Max Pain (SL)</div><div id="supMaxPain" class="rk-val">--</div></div>
+      <div class="risk-box"><div class="rk-lbl">Max Gain</div><div id="supMaxGain" class="rk-val">--</div></div>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <section class="chain-panel">
+      <!-- RESISTANCE / SUPPORT SUMMARY HEADER -->
+      <div class="sr-header">
+        <div class="sr-box sr-res">
+          <div class="sr-tag">RESISTANCE: <span id="resHeaderMain">--</span></div>
+          <span id="resPressurePill" class="pressure-pill">--</span>
+        </div>
+        <div class="sr-mid">
+          <div>OPTION CHAIN</div>
+          <div id="atmLabel" style="font-size:10px;color:#2563eb;">ATM: --</div>
+        </div>
+        <div class="sr-box sr-sup">
+          <div class="sr-tag">SUPPORT: <span id="supHeaderMain">--</span></div>
+          <span id="supPressurePill" class="pressure-pill">--</span>
+        </div>
+      </div>
+
+      <!-- OPTION CHAIN TABLE -->
+      <div class="table-wrap">
+        <table class="oc-table">
+          <thead>
+            <tr>
+              <th class="th-small">PCR_OI</th>
+              <th class="th-small">PCR_V</th>
+              <th class="th-small">TV</th>
+              <th class="th-small">IV</th>
+              <th class="th-oichg">OI CHG</th>
+              <th class="th-metric">OI</th>
+              <th class="th-metric">VOLUME</th>
+              <th id="thCallRev" class="th-rev">S-REVERSAL</th>
+              <th class="th-strike">STRIKE</th>
+              <th id="thPutRev" class="th-rev">R-REVERSAL</th>
+              <th class="th-metric">VOLUME</th>
+              <th class="th-metric">OI</th>
+              <th class="th-oichg">OI CHG</th>
+              <th class="th-small">IV</th>
+              <th class="th-small">TV</th>
+              <th class="th-small">LTP</th>
+            </tr>
+          </thead>
+          <tbody id="chainBody">
+            <tr><td colspan="16" style="padding:30px;color:#64748b;font-weight:700;">Fetching live NSE Option Chain from Upstox...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- NET DIFFERENCE BAR -->
+      <div id="diffBar" class="diff-bar">
+        <span>PE - CE OI: <strong id="diffOi">--</strong></span>
+        <span>PE - CE OI Chg: <strong id="diffOiChg">--</strong></span>
+        <span>PE - CE Vol: <strong id="diffVol">--</strong></span>
+        <span>Total PCR (OI): <strong id="totalPcrOi">--</strong></span>
+        <span>Total PCR (Vol): <strong id="totalPcrVol">--</strong></span>
+      </div>
+    </section>
+
+    <!-- RIGHT CHART PANEL (WIRED IN STEP 6) -->
+    <aside id="chartPlaceholder" class="chart-placeholder">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:13px;">6 Magical SPOT Lines</strong>
+        <span style="font-size:10px;background:#dbeafe;color:#1d4ed8;padding:2px 6px;border-radius:4px;font-weight:700;">Step 6 Chart Slot</span>
+      </div>
+      <div id="magicalPreview" class="kv-grid"></div>
+      <p style="margin-top:10px;font-size:11px;color:#64748b;">
+        Live 5-Min NIFTY Candlestick chart, 4/6 Magical SPOT Lines, AI LTP filter, and SET D (D1/D2) scalping lines will plug into this panel in Step 6.
+      </p>
+    </aside>
+  </main>
+
+  <!-- 3-TAB COA 1.0 & SHIFT LOG MODAL -->
+  <div id="coaModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Chart of Accuracy (COA 1.0) &amp; Continuous Shift Logs</h3>
+        <button class="modal-close" data-close="coaModal">×</button>
+      </div>
+      <div class="tab-row">
+        <button class="tab-btn active" data-tab="tabCoa">COA 1.0 (9 Scenarios)</button>
+        <button class="tab-btn" data-tab="tabResLog">RESISTANCE Log</button>
+        <button class="tab-btn" data-tab="tabSupLog">SUPPORT Log</button>
+      </div>
+      <div class="modal-body">
+        <div id="tabCoa" class="tab-pane">
+          <table class="modal-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Support</th>
+                <th>Resistance</th>
+                <th>Market State</th>
+                <th>Trading Rule</th>
+              </tr>
+            </thead>
+            <tbody id="coaMatrixBody"></tbody>
+          </table>
+        </div>
+        <div id="tabResLog" class="tab-pane" style="display:none;">
+          <table class="modal-table">
+            <thead>
+              <tr>
+                <th>Time (IST)</th>
+                <th>Spot</th>
+                <th>Spot Reversal</th>
+                <th>Strike Status</th>
+                <th>Shift Description</th>
+                <th>Direction</th>
+              </tr>
+            </thead>
+            <tbody id="resLogBody"></tbody>
+          </table>
+        </div>
+        <div id="tabSupLog" class="tab-pane" style="display:none;">
+          <table class="modal-table">
+            <thead>
+              <tr>
+                <th>Time (IST)</th>
+                <th>Spot</th>
+                <th>Spot Reversal</th>
+                <th>Strike Status</th>
+                <th>Shift Description</th>
+                <th>Direction</th>
+              </tr>
+            </thead>
+            <tbody id="supLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCALPER SETTINGS MODAL (2026 ACCRETION) -->
+  <div id="scalperModal" class="modal-backdrop">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3>Scalper Mode Settings (2026 Accretion)</h3>
+        <button class="modal-close" data-close="scalperModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <div>
+            <strong>Scalper Mode</strong>
+            <div style="font-size:11px;color:#64748b;">Show +X% 1st &amp; 2nd Highest accretion pills</div>
+          </div>
+          <input type="checkbox" id="scalperModeInput" style="width:18px;height:18px;cursor:pointer;" />
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong>Threshold Volume Percentage (%)</strong>
+            <div style="font-size:11px;color:#64748b;">Minimum fresh addition % to display pill (e.g. 0, 50, 100)</div>
+          </div>
+          <input type="number" id="scalperThresholdInput" min="0" max="1000" step="1" value="0" />
+        </div>
+        <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn" data-close="scalperModal">Cancel</button>
+          <button id="saveScalperBtn" class="btn spot-on">Save &amp; Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MARKET PRICES OHLC POPUP -->
+  <div id="ohlcModal" class="modal-backdrop">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="ohlcTitle">Market Prices (SPOT)</h3>
+        <button class="modal-close" data-close="ohlcModal">×</button>
+      </div>
+      <div id="ohlcBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- REVERSAL / DIVERSION POPUP -->
+  <div id="strikeModal" class="modal-backdrop">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 id="strikeModalTitle">Reversal / Diversion Details</h3>
+        <button class="modal-close" data-close="strikeModal">×</button>
+      </div>
+      <div id="strikeModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    const COA_SCENARIOS = [
+      { id: 1, s: "STRONG", r: "STRONG", state: "Consolidation", rule: "Buy CE at EOS & Buy PE at EOR" },
+      { id: 2, s: "STRONG", r: "WTB ↓", state: "Bearish", rule: "Buy PE at EOR (No CE)" },
+      { id: 3, s: "STRONG", r: "WTT ↑", state: "Bullish", rule: "Buy CE at EOS (No PE)" },
+      { id: 4, s: "WTB ↓", r: "STRONG", state: "Bearish", rule: "Buy PE at EOR (No CE)" },
+      { id: 5, s: "WTT ↑", r: "STRONG", state: "Bullish", rule: "Buy CE at EOS (No PE)" },
+      { id: 6, s: "WTB ↓", r: "WTB ↓", state: "BLOOD BATH", rule: "Buy PE from every EOR / Top (Never CE)" },
+      { id: 7, s: "WTT ↑", r: "WTT ↑", state: "BULL RUN", rule: "Buy CE from every EOS / Bottom (Never PE)" },
+      { id: 8, s: "WTB ↓", r: "WTT ↑", state: "Both Side Risky", rule: "COA 1.0 8th Scenario — Strict Wait / Avoid" },
+      { id: 9, s: "WTT ↑", r: "WTB ↓", state: "Both Side Risky", rule: "COA 1.0 9th Scenario — Strict Wait / Avoid" }
+    ];
+
+    const state = {
+      symbol: "NIFTY",
+      expiry: "",
+      spotMode: true,
+      livePolling: true,
+      timer: null,
+      inFlight: false,
+      lastData: null,
+      scalperMode: localStorage.getItem("ltp_scalper_mode") !== "false",
+      scalperThreshold: Number(localStorage.getItem("ltp_scalper_threshold") || 0)
+    };
+
+    const inFmt = new Intl.NumberFormat("en-IN");
+    const fmtInt = (n) => inFmt.format(Math.round(Number(n) || 0));
+    const fmtSignedInt = (n) => {
+      const v = Math.round(Number(n) || 0);
+      return (v > 0 ? "+" : "") + inFmt.format(v);
+    };
+    const fmt2 = (n) => (typeof n === "number" ? n.toFixed(2) : String(n ?? "--"));
+
+    function arrowForStatus(st) {
+      if (st === "WTT") return "↑";
+      if (st === "WTB") return "↓";
+      return "•";
+    }
+
+    function renderVel(vel) {
+      const v = Number(vel) || 0;
+      if (v > 0) return `<div class="m-vel up">+${v.toFixed(2)}%</div>`;
+      if (v < 0) return `<div class="m-vel dn">${v.toFixed(2)}%</div>`;
+      return `<div class="m-vel flat">0.00%</div>`;
+    }
+
+    function renderAccretionPill(acc) {
+      if (!state.scalperMode || !acc) return "";
+      if (Number(acc.pctGrowth || 0) < state.scalperThreshold) return "";
+      const cls = acc.rank === 1 ? "acc-1" : "acc-2";
+      return `<div class="acc-pill ${cls}">+${Number(acc.pctGrowth).toFixed(2)}% ${acc.label}</div>`;
+    }
+
+    function renderMetricCell(val, pct, vel, acc, colorClass, isItm) {
+      const cls = [
+        isItm ? "itm" : "",
+        colorClass === "blue" ? "cell-blue" : colorClass === "yellow" ? "cell-yellow" : ""
+      ].filter(Boolean).join(" ");
+
+      return `
+        <td class="${cls}">
+          <div class="m-val">${fmtInt(val)}</div>
+          <div class="m-pct">${Number(pct || 0).toFixed(2)}%</div>
+          ${renderVel(vel)}
+          ${renderAccretionPill(acc)}
+        </td>
+      `;
+    }
+
+    function renderOiChgCell(val, oi, colorClass, isItm) {
+      const pct = oi > 0 ? ((val / oi) * 100).toFixed(1) : "0.0";
+      const cls = [
+        isItm ? "itm" : "",
+        colorClass === "green" ? "cell-green" : colorClass === "red" ? "cell-red" : ""
+      ].filter(Boolean).join(" ");
+
+      return `
+        <td class="${cls}">
+          <div class="m-val">${fmtSignedInt(val)}</div>
+          <div class="m-pct">${Number(val) > 0 ? "+" : ""}${pct}%</div>
+        </td>
+      `;
+    }
+
+    function renderReversalOrLtp(row, side) {
+      const isItm = side === "call" ? row.isAboveImaginary : !row.isAboveImaginary;
+      const cls = `td-rev ${isItm ? "itm" : ""}`;
+
+      if (state.spotMode) {
+        const label = side === "call" ? row.reversals.sReversalLabel : row.reversals.rReversalLabel;
+        let inner = label;
+        if (label === "Break Out") inner = `<span class="rev-break rev-bo">Break Out</span>`;
+        else if (label === "Break Down") inner = `<span class="rev-break rev-bd">Break Down</span>`;
+        return `<td class="${cls}" data-strike="${row.strike}">${inner}</td>`;
+      } else {
+        const opt = row[side];
+        const chgCls = opt.chg >= 0 ? "pos" : "neg";
+        return `
+          <td class="${cls}" data-strike="${row.strike}">
+            <div class="ltp-main">${opt.ltp.toFixed(2)}</div>
+            <div class="ltp-chg ${chgCls}">${opt.chg >= 0 ? "+" : ""}${opt.chg.toFixed(2)} (${opt.chgPct.toFixed(1)}%)</div>
+          </td>
+        `;
+      }
+    }
+
+    function renderImaginaryRow(data) {
+      const im = data.imaginaryLine || {};
+      const b = im.badges || {};
+      const mkBadge = (label, item) => {
+        if (!item) return "";
+        const cls = item.status === "WTT" ? "wtt" : item.status === "WTB" ? "wtb" : "";
+        return `<span class="imag-badge ${cls}">${label}: ${Number(item.pct || 0).toFixed(2)}% ${arrowForStatus(item.status)}</span>`;
+      };
+
+      return `
+        <tr class="imaginary-row">
+          <td colspan="16">
+            <div class="imag-bar">
+              <div class="imag-badges">
+                ${mkBadge("CE OI", b.callOi)}
+                ${mkBadge("CE VOL", b.callVol)}
+              </div>
+              <button class="spot-pill" id="imagSpotBtn" title="Click for Open / High / Low / Close">
+                SPOT: ${Number(data.meta.spotPrice || 0).toFixed(2)}
+              </button>
+              <div class="imag-badges">
+                ${mkBadge("PE VOL", b.putVol)}
+                ${mkBadge("PE OI", b.putOi)}
+              </div>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    function renderAll(data) {
+      state.lastData = data;
+      const { meta, scenario, support, resistance, riskStrip, magicalLines, totals, strikes } = data;
+
+      // Sync Expiry dropdown
+      const expSel = document.getElementById("expirySelect");
+      if (Array.isArray(meta.expiries) && meta.expiries.length) {
+        const currentOpts = [...expSel.options].map((o) => o.value).join(",");
+        const nextOpts = meta.expiries.join(",");
+        if (currentOpts !== nextOpts) {
+          expSel.innerHTML = meta.expiries
+            .map((e) => `<option value="${e}">${e}</option>`)
+            .join("");
+        }
+        expSel.value = meta.expiry;
+        state.expiry = meta.expiry;
+      }
+
+      // Top bar & sub bar
+      document.getElementById("lotBadge").textContent = `LOT: ${meta.lotSize}`;
+      const banner = document.getElementById("scenarioBanner");
+      banner.className = `scenario-banner banner-${scenario.bannerColor || "blue"}`;
+      document.getElementById("scenarioText").textContent = `#${scenario.id} ${scenario.bannerText}`;
+
+      document.getElementById("istClock").textContent = meta.istDate
+        ? `${meta.istDate} ${meta.istTime}`
+        : new Date(meta.timestamp).toLocaleTimeString("en-IN");
+
+      const ohlc = meta.spotOhlc || {};
+      const chgCls = (ohlc.chg || 0) >= 0 ? "pos" : "neg";
+      document.getElementById("subSpot").innerHTML =
+        `${Number(meta.spotPrice).toFixed(2)} <span class="${chgCls}">(${(ohlc.chg || 0) >= 0 ? "+" : ""}${Number(ohlc.chg || 0).toFixed(2)} / ${Number(ohlc.chgPct || 0).toFixed(2)}%)</span>`;
+
+      // Days to expiry
+      const expDate = new Date(`${meta.expiry}T15:30:00+05:30`);
+      const diffHrs = Math.max(0, (expDate - new Date()) / 3600000);
+      const d = Math.floor(diffHrs / 24);
+      const h = Math.floor(diffHrs % 24);
+      document.getElementById("subExpiry").textContent = `${meta.expiry} (${d}d ${h}h)`;
+
+      document.getElementById("scalperStatusText").textContent = state.scalperMode
+        ? `ON (≥${state.scalperThreshold}%)`
+        : "OFF";
+
+      const st = data.storage;
+      const redisEl = document.getElementById("redisStatusText");
+      if (st?.enabled && st?.saved) {
+        redisEl.innerHTML = `<span class="pos">SAVED (${st.istTime || "OK"})</span>`;
+      } else if (st?.enabled) {
+        redisEl.innerHTML = `<span class="neg">WRITE ERR</span>`;
+      } else {
+        redisEl.innerHTML = `<span style="color:#64748b;">LOCAL ONLY</span>`;
+      }
+
+      // Dual Risk Strip
+      document.getElementById("resRisky").textContent = fmt2(riskStrip.resistance.risky);
+      document.getElementById("resModerate").textContent = fmt2(riskStrip.resistance.moderate);
+      document.getElementById("resMaxPain").textContent = fmt2(riskStrip.resistance.maxPain);
+      document.getElementById("resMaxGain").textContent = fmt2(riskStrip.resistance.maxGain);
+
+      document.getElementById("supRisky").textContent = fmt2(riskStrip.support.risky);
+      document.getElementById("supModerate").textContent = fmt2(riskStrip.support.moderate);
+      document.getElementById("supMaxPain").textContent = fmt2(riskStrip.support.maxPain);
+      document.getElementById("supMaxGain").textContent = fmt2(riskStrip.support.maxGain);
+
+      // Resistance / Support Header
+      document.getElementById("resHeaderMain").textContent = `${resistance.strike} (${resistance.status})`;
+      document.getElementById("resPressurePill").textContent = resistance.pressureTag;
+      document.getElementById("supHeaderMain").textContent = `${support.strike} (${support.status})`;
+      document.getElementById("supPressurePill").textContent = support.pressureTag;
+      document.getElementById("atmLabel").textContent = `ATM: ${meta.atmStrike}`;
+
+      // Column headers based on SPOT toggle
+      document.getElementById("thCallRev").textContent = state.spotMode ? "S-REVERSAL" : "CE LTP";
+      document.getElementById("thPutRev").textContent = state.spotMode ? "R-REVERSAL" : "PE LTP";
+
+      // Build Option Chain rows with Imaginary Line injected cleanly
+      let html = "";
+      let imaginaryInserted = false;
+
+      for (const row of strikes) {
+        if (!imaginaryInserted && row.strike > meta.spotPrice) {
+          html += renderImaginaryRow(data);
+          imaginaryInserted = true;
+        }
+
+        const cItm = row.isAboveImaginary;
+        const pItm = !row.isAboveImaginary;
+        const cCls = cItm ? "itm" : "";
+        const pCls = pItm ? "itm" : "";
+        const strikeCls = row.isAtm ? "td-strike atm-strike" : "td-strike";
+
+        html += `
+          <tr>
+            <td class="${cCls}">${row.pcrOi.toFixed(2)}</td>
+            <td class="${cCls}">${row.pcrVol.toFixed(2)}</td>
+            <td class="${cCls}">${row.call.tv.toFixed(1)}</td>
+            <td class="${cCls}">${row.call.iv.toFixed(1)}</td>
+            ${renderOiChgCell(row.call.oiChg, row.call.oi, row.call.oiChgColor, cItm)}
+            ${renderMetricCell(row.call.oi, row.call.oiPct, row.call.oiVel, row.call.oiAccretion, row.call.oiColor, cItm)}
+            ${renderMetricCell(row.call.volume, row.call.volPct, row.call.volVel, row.call.volAccretion, row.call.volColor, cItm)}
+            ${renderReversalOrLtp(row, "call")}
+            <td class="${strikeCls}" data-strike="${row.strike}">${row.strike}</td>
+            ${renderReversalOrLtp(row, "put")}
+            ${renderMetricCell(row.put.volume, row.put.volPct, row.put.volVel, row.put.volAccretion, row.put.volColor, pItm)}
+            ${renderMetricCell(row.put.oi, row.put.oiPct, row.put.oiVel, row.put.oiAccretion, row.put.oiColor, pItm)}
+            ${renderOiChgCell(row.put.oiChg, row.put.oi, row.put.oiChgColor, pItm)}
+            <td class="${pCls}">${row.put.iv.toFixed(1)}</td>
+            <td class="${pCls}">${row.put.tv.toFixed(1)}</td>
+            <td class="${pCls}" style="font-weight:700;">${row.put.ltp.toFixed(2)}</td>
+          </tr>
+        `;
+      }
+
+      if (!imaginaryInserted) {
+        html += renderImaginaryRow(data);
+      }
+
+      // Bottom Totals Row
+      html += `
+        <tr class="totals-row">
+          <td colspan="4">TOTALS (CE)</td>
+          <td>${fmtSignedInt(totals.callOiChg)}</td>
+          <td>${fmtInt(totals.callOi)}</td>
+          <td>${fmtInt(totals.callVol)}</td>
+          <td>--</td>
+          <td>TOTAL</td>
+          <td>--</td>
+          <td>${fmtInt(totals.putVol)}</td>
+          <td>${fmtInt(totals.putOi)}</td>
+          <td>${fmtSignedInt(totals.putOiChg)}</td>
+          <td colspan="3">TOTALS (PE)</td>
+        </tr>
+      `;
+
+      const tbody = document.getElementById("chainBody");
+      tbody.innerHTML = html;
+
+      // Wire Imaginary Line Spot OHLC popup
+      const spotBtn = document.getElementById("imagSpotBtn");
+      if (spotBtn) {
+        spotBtn.addEventListener("click", () => openOhlcModal(data));
+      }
+
+      // Wire Strike / Reversal click popups
+      tbody.querySelectorAll("[data-strike]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const k = Number(el.getAttribute("data-strike"));
+          const found = strikes.find((r) => r.strike === k);
+          if (found) openStrikeModal(found);
+        });
+      });
+
+      // Diff bar
+      const setDiff = (id, val) => {
+        const el = document.getElementById(id);
+        el.textContent = fmtSignedInt(val);
+        el.className = val >= 0 ? "pos" : "neg";
+      };
+      setDiff("diffOi", totals.diffOi);
+      setDiff("diffOiChg", totals.diffOiChg);
+      setDiff("diffVol", totals.diffVol);
+      document.getElementById("totalPcrOi").textContent = Number(totals.pcrOi || 0).toFixed(2);
+      document.getElementById("totalPcrVol").textContent = Number(totals.pcrVol || 0).toFixed(2);
+
+      // Magical Lines preview in Step 6 chart slot
+      document.getElementById("magicalPreview").innerHTML = `
+        <div class="kv-card"><div class="k">EOR + 2</div><div class="v neg">${magicalLines.eorPlus2}</div></div>
+        <div class="kv-card"><div class="k">EOR + 1</div><div class="v neg">${magicalLines.eorPlus1}</div></div>
+        <div class="kv-card"><div class="k">EOR (Resistance)</div><div class="v neg">${magicalLines.eor}</div></div>
+        <div class="kv-card"><div class="k">EOS (Support)</div><div class="v pos">${magicalLines.eos}</div></div>
+        <div class="kv-card"><div class="k">EOS - 1</div><div class="v pos">${magicalLines.eosMinus1}</div></div>
+        <div class="kv-card"><div class="k">EOS - 2</div><div class="v pos">${magicalLines.eosMinus2}</div></div>
+      `;
+
+      // Update COA Modal content
+      renderCoaModal(data);
+    }
+
+    function renderCoaModal(data) {
+      const activeId = data.scenario?.id;
+      document.getElementById("coaMatrixBody").innerHTML = COA_SCENARIOS.map((row) => `
+        <tr class="${row.id === activeId ? "active-coa" : ""}">
+          <td><strong>${row.id}</strong> ${row.id === activeId ? '<span style="background:#16a34a;color:#fff;padding:1px 4px;border-radius:3px;font-size:9px;">ACTIVE</span>' : ""}</td>
+          <td>${row.s}</td>
+          <td>${row.r}</td>
+          <td><strong>${row.state}</strong></td>
+          <td>${row.rule}</td>
+        </tr>
+      `).join("");
+
+      const renderLogs = (logs) => {
+        if (!Array.isArray(logs) || logs.length === 0) {
+          return `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:16px;">No shifts logged yet for this session.</td></tr>`;
+        }
+        return logs.map((l) => `
+          <tr>
+            <td><strong>${l.time}</strong></td>
+            <td>${Number(l.spotPrice || 0).toFixed(2)}</td>
+            <td>${l.spotReversal}</td>
+            <td>${l.strikeStatus}</td>
+            <td>${l.description}</td>
+            <td class="${l.direction === "BULLISH" ? "pos" : l.direction === "BEARISH" ? "neg" : ""}"><strong>${l.direction}</strong></td>
+          </tr>
+        `).join("");
+      };
+
+      document.getElementById("resLogBody").innerHTML = renderLogs(data.shiftLogs?.resistance);
+      document.getElementById("supLogBody").innerHTML = renderLogs(data.shiftLogs?.support);
+    }
+
+    function openOhlcModal(data) {
+      const o = data.meta.spotOhlc || {};
+      document.getElementById("ohlcTitle").textContent = `${data.meta.symbol} Market Prices (SPOT)`;
+      document.getElementById("ohlcBody").innerHTML = `
+        <div class="kv-grid">
+          <div class="kv-card"><div class="k">LTP / Spot</div><div class="v">${Number(o.ltp || data.meta.spotPrice).toFixed(2)}</div></div>
+          <div class="kv-card"><div class="k">Change</div><div class="v ${(o.chg || 0) >= 0 ? "pos" : "neg"}">${(o.chg || 0) >= 0 ? "+" : ""}${Number(o.chg || 0).toFixed(2)} (${Number(o.chgPct || 0).toFixed(2)}%)</div></div>
+          <div class="kv-card"><div class="k">Open</div><div class="v">${Number(o.open || 0).toFixed(2)}</div></div>
+          <div class="kv-card"><div class="k">High</div><div class="v pos">${Number(o.high || 0).toFixed(2)}</div></div>
+          <div class="kv-card"><div class="k">Low</div><div class="v neg">${Number(o.low || 0).toFixed(2)}</div></div>
+          <div class="kv-card"><div class="k">Prev Close</div><div class="v">${Number(o.close || 0).toFixed(2)}</div></div>
+        </div>
+      `;
+      document.getElementById("ohlcModal").classList.add("open");
+    }
+
+    function openStrikeModal(row) {
+      document.getElementById("strikeModalTitle").textContent = `Strike ${row.strike} — Reversal / Diversion`;
+      document.getElementById("strikeModalBody").innerHTML = `
+        <div class="kv-grid">
+          <div class="kv-card"><div class="k">S-REVERSAL (Support Diversion)</div><div class="v pos">${row.reversals.sReversalVal.toFixed(2)}</div></div>
+          <div class="kv-card"><div class="k">R-REVERSAL (Resistance Diversion)</div><div class="v neg">${row.reversals.rReversalVal.toFixed(2)}</div></div>
+          <div class="kv-card"><div class="k">CALL LTP / TV</div><div class="v">${row.call.ltp.toFixed(2)} / ${row.call.tv.toFixed(2)}</div></div>
+          <div class="kv-card"><div class="k">PUT LTP / TV</div><div class="v">${row.put.ltp.toFixed(2)} / ${row.put.tv.toFixed(2)}</div></div>
+          <div class="kv-card"><div class="k">CALL IV / Delta</div><div class="v">${row.call.iv.toFixed(2)}% / ${row.call.delta.toFixed(2)}</div></div>
+          <div class="kv-card"><div class="k">PUT IV / Delta</div><div class="v">${row.put.iv.toFixed(2)}% / ${row.put.delta.toFixed(2)}</div></div>
+        </div>
+      `;
+      document.getElementById("strikeModal").classList.add("open");
+    }
+
+    async function fetchLtp() {
+      if (state.inFlight) return;
+      state.inFlight = true;
+      const errEl = document.getElementById("errorBanner");
+
+      try {
+        const params = new URLSearchParams({ symbol: state.symbol });
+        if (state.expiry) params.set("expiry", state.expiry);
+
+        const res = await fetch(`/api/ltp?${params.toString()}`, { cache: "no-store" });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          throw new Error(json?.error || `HTTP ${res.status}`);
+        }
+        errEl.style.display = "none";
+        renderAll(json);
+      } catch (err) {
+        errEl.textContent = `Feed Error: ${err.message}`;
+        errEl.style.display = "block";
+      } finally {
+        state.inFlight = false;
+      }
+    }
+
+    function startPolling() {
+      if (state.timer) clearInterval(state.timer);
+      if (state.livePolling) {
+        state.timer = setInterval(fetchLtp, 5000);
+      }
+    }
+
+    // EVENT LISTENERS
+    document.getElementById("symbolSelect").addEventListener("change", (e) => {
+      state.symbol = e.target.value;
+      state.expiry = "";
+      fetchLtp();
+    });
+
+    document.getElementById("expirySelect").addEventListener("change", (e) => {
+      state.expiry = e.target.value;
+      fetchLtp();
+    });
+
+    document.getElementById("spotToggleBtn").addEventListener("click", (e) => {
+      state.spotMode = !state.spotMode;
+      e.target.textContent = state.spotMode ? "SPOT: ON" : "SPOT: OFF";
+      e.target.classList.toggle("spot-on", state.spotMode);
+      if (state.lastData) renderAll(state.lastData);
+    });
+
+    document.getElementById("liveToggleBtn").addEventListener("click", (e) => {
+      state.livePolling = !state.livePolling;
+      e.target.textContent = state.livePolling ? "● Live" : "❚❚ Paused";
+      e.target.classList.toggle("live-on", state.livePolling);
+      startPolling();
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => fetchLtp());
+
+    document.getElementById("candleBtn").addEventListener("click", (e) => {
+      const panel = document.getElementById("chartPlaceholder");
+      panel.classList.toggle("open");
+      e.target.classList.toggle("active", panel.classList.contains("open"));
+    });
+
+    document.getElementById("scenarioBanner").addEventListener("click", () => {
+      document.getElementById("coaModal").classList.add("open");
+    });
+
+    document.getElementById("scalperBtn").addEventListener("click", () => {
+      document.getElementById("scalperModeInput").checked = state.scalperMode;
+      document.getElementById("scalperThresholdInput").value = state.scalperThreshold;
+      document.getElementById("scalperModal").classList.add("open");
+    });
+
+    document.getElementById("saveScalperBtn").addEventListener("click", () => {
+      state.scalperMode = document.getElementById("scalperModeInput").checked;
+      state.scalperThreshold = Math.max(0, Number(document.getElementById("scalperThresholdInput").value) || 0);
+      localStorage.setItem("ltp_scalper_mode", String(state.scalperMode));
+      localStorage.setItem("ltp_scalper_threshold", String(state.scalperThreshold));
+      document.getElementById("scalperModal").classList.remove("open");
+      if (state.lastData) renderAll(state.lastData);
+    });
+
+    // Modal tabs & close handlers
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach((p) => (p.style.display = "none"));
+        btn.classList.add("active");
+        document.getElementById(btn.getAttribute("data-tab")).style.display = "block";
+      });
+    });
+
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.getAttribute("data-close")).classList.remove("open");
+      });
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach((bg) => {
+      bg.addEventListener("click", (e) => {
+        if (e.target === bg) bg.classList.remove("open");
+      });
+    });
+
+    // Initial load
+    fetchLtp();
+    startPolling();
+  </script>
+</body>
+</html>
