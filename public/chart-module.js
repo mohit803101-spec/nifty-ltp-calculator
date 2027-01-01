@@ -1,5 +1,6 @@
 // public/chart-module.js
-// Self-contained Right-Side 5-Min Candlestick Chart (4/6 Magical SPOT Lines + AI LTP + SET D)
+// Right-Side 5-Min Candlestick Chart (4/6 Magical SPOT Lines + AI LTP + SET D)
+// Synced with Historical Bar-by-Bar Rewind & COA 1.0 Backtest Trade Markers
 
 (function () {
   if (window.__LTP_CHART_MODULE_LOADED__) return;
@@ -9,11 +10,14 @@
     symbol: "NIFTY",
     tf: "5",
     days: "1",
-    mode: "LIVE",      // LIVE | AI_LTP
-    lineCount: 6,      // 4 | 6
-    setD: 0,           // 0 | 1 | 2 | 3
-    candles: [],
+    mode: "LIVE",       // LIVE | AI_LTP
+    lineCount: 6,       // 4 | 6
+    setD: 0,            // 0 | 1 | 2 | 3
+    allCandles: [],
+    sessionDates: [],
     lastLtpData: null,
+    replayCutoff: null, // { date: "YYYY-MM-DD", hm: "HH:MM", cutoffSec: number, spotPrice: number }
+    backtestMarkers: [],
     chart: null,
     series: null,
     priceLines: [],
@@ -101,6 +105,11 @@
         background: #eff6ff;
         color: #1d4ed8;
       }
+      .cm-tag.cm-tag-replay {
+        background: #fef3c7;
+        color: #92400e;
+        border: 1px solid #f59e0b;
+      }
       .cm-canvas-wrap {
         position: relative;
         width: 100%;
@@ -182,11 +191,18 @@
     return `${d}-${m}-${y}`;
   }
 
+  function toIstChartSec(dateStr, hmStr, sec = 59) {
+    const [y, m, d] = String(dateStr || "").split("-").map(Number);
+    const [hh, mm] = String(hmStr || "").split(":").map(Number);
+    if (!y || !m || !d || Number.isNaN(hh) || Number.isNaN(mm)) return null;
+    // Matches api/candles.js +19800s IST-shifted timestamps
+    return Math.floor(Date.UTC(y, m - 1, d, hh, mm, sec) / 1000);
+  }
+
   function buildChartPanelDom() {
     const panel = document.getElementById("chartPanel");
     if (!panel) return false;
 
-    // Keep hidden #magicalSlot so index.html's existing renderAll() never throws
     panel.innerHTML = `
       <div class="cm-head">
         <span class="cm-title">
@@ -233,7 +249,6 @@
       <div id="magicalSlot" style="display:none;"></div>
     `;
 
-    // Wire internal chart controls
     document.getElementById("cmLineCountBtn").addEventListener("click", (e) => {
       CHART_STATE.lineCount = CHART_STATE.lineCount === 6 ? 4 : 6;
       e.target.textContent = `${CHART_STATE.lineCount} Lines`;
@@ -347,6 +362,66 @@
     return { price: num, title, color };
   }
 
+  function applyVisibleCandles() {
+    if (!CHART_STATE.series || !CHART_STATE.allCandles.length) return;
+    const tag = document.getElementById("cmSessionTag");
+    const rc = CHART_STATE.replayCutoff;
+
+    let visible = CHART_STATE.allCandles;
+
+    if (rc && rc.cutoffSec) {
+      const dayStartSec = toIstChartSec(rc.date, "09:00", 0);
+      const sameDayBars = CHART_STATE.allCandles.filter(
+        (c) => (!dayStartSec || c.time >= dayStartSec) && c.time <= rc.cutoffSec
+      );
+
+      if (sameDayBars.length > 0) {
+        visible = sameDayBars.map((c) => ({ ...c }));
+        const tfSec = (Number(CHART_STATE.tf) || 5) * 60;
+        const last = visible[visible.length - 1];
+        const spot = Number(rc.spotPrice) || 0;
+        // Adjust only the forming bar close/high/low to exact replay minute spot
+        if (spot > 0 && rc.cutoffSec - last.time < tfSec) {
+          last.close = spot;
+          last.high = Math.max(last.high, spot);
+          last.low = Math.min(last.low, spot);
+        }
+      } else {
+        // Fallback when testing after-hours / holiday date with no candles on that calendar day
+        const priorBars = CHART_STATE.allCandles.filter((c) => c.time <= rc.cutoffSec);
+        visible = priorBars.length ? priorBars : CHART_STATE.allCandles;
+      }
+
+      if (tag) {
+        tag.classList.add("cm-tag-replay");
+        tag.textContent = `REPLAY ${rc.hm} • ${visible.length} bars`;
+      }
+    } else if (tag) {
+      tag.classList.remove("cm-tag-replay");
+      const lastDate = CHART_STATE.sessionDates[CHART_STATE.sessionDates.length - 1] || "";
+      tag.textContent = lastDate
+        ? `${formatDateLabel(lastDate)} • ${visible.length} bars`
+        : `${visible.length} bars`;
+    }
+
+    CHART_STATE.series.setData(visible);
+
+    // Re-apply Backtest markers filtered to visible bar range
+    if (CHART_STATE.backtestMarkers.length && visible.length) {
+      const maxT = visible[visible.length - 1].time;
+      const minT = visible[0].time;
+      const filteredMarkers = CHART_STATE.backtestMarkers
+        .filter((m) => m.time >= minT && m.time <= maxT)
+        .sort((a, b) => a.time - b.time);
+      CHART_STATE.series.setMarkers(filteredMarkers);
+    } else {
+      CHART_STATE.series.setMarkers([]);
+    }
+
+    CHART_STATE.chart.timeScale().fitContent();
+    drawOverlayLines();
+  }
+
   function drawOverlayLines() {
     if (!CHART_STATE.series || !CHART_STATE.lastLtpData || !window.LightweightCharts) return;
     clearLines();
@@ -374,7 +449,6 @@
         add(magicalLines.eosMinus2, "EOS-2", "#166534", 1, LS.Dotted);
       }
     } else {
-      // AI LTP Mode — Strictly hides counter-trend lines per COA 1.0 Scenario
       const id = scenario?.id || 1;
       const isBearish = id === 2 || id === 4 || id === 6;
       const isBullish = id === 3 || id === 5 || id === 7;
@@ -411,7 +485,6 @@
       }
     }
 
-    // SET D (D1, D2, D3 Diversion-to-Diversion Scalping Lines around live Spot)
     if (CHART_STATE.setD > 0 && Array.isArray(diversions) && diversions.length) {
       const spot = Number(meta?.spotPrice) || 0;
       const above = diversions
@@ -457,21 +530,90 @@
       const json = await res.json();
       if (!res.ok || !json.ok) throw new Error(json?.error || `HTTP ${res.status}`);
 
-      CHART_STATE.candles = Array.isArray(json.candles) ? json.candles : [];
-      if (CHART_STATE.series && CHART_STATE.candles.length) {
-        CHART_STATE.series.setData(CHART_STATE.candles);
-        CHART_STATE.chart.timeScale().fitContent();
-        drawOverlayLines();
-      }
-      if (tag) {
-        const lastDate = json.sessionDates?.[json.sessionDates.length - 1] || "";
-        tag.textContent = lastDate
-          ? `${formatDateLabel(lastDate)} • ${CHART_STATE.candles.length} bars`
-          : `${CHART_STATE.candles.length} bars`;
-      }
+      CHART_STATE.allCandles = Array.isArray(json.candles) ? json.candles : [];
+      CHART_STATE.sessionDates = Array.isArray(json.sessionDates) ? json.sessionDates : [];
+      applyVisibleCandles();
     } catch (err) {
       if (tag) tag.textContent = "Chart Err";
     }
+  }
+
+  async function setReplayCutoff(dateStr, hmStr, spotPrice) {
+    const cutoffSec = toIstChartSec(dateStr, hmStr, 59);
+    CHART_STATE.replayCutoff = { date: dateStr, hm: hmStr, cutoffSec, spotPrice };
+
+    // If replaying a session from an earlier day not yet loaded, pull 5D candles once
+    if (
+      dateStr &&
+      !CHART_STATE.sessionDates.includes(dateStr) &&
+      Number(CHART_STATE.days) < 5
+    ) {
+      CHART_STATE.days = "5";
+      const daysSel = document.getElementById("cmDaysSelect");
+      if (daysSel) daysSel.value = "5";
+      await fetchCandles();
+      return;
+    }
+    applyVisibleCandles();
+  }
+
+  function clearReplayCutoff() {
+    CHART_STATE.replayCutoff = null;
+    CHART_STATE.backtestMarkers = [];
+    applyVisibleCandles();
+  }
+
+  function snapToNearestBarTime(targetSec) {
+    if (!CHART_STATE.allCandles.length || !targetSec) return null;
+    let best = null;
+    for (const c of CHART_STATE.allCandles) {
+      if (c.time <= targetSec) best = c.time;
+      else break;
+    }
+    return best;
+  }
+
+  function setBacktestMarkers(trades, dateStr) {
+    if (!Array.isArray(trades) || !dateStr) {
+      CHART_STATE.backtestMarkers = [];
+      applyVisibleCandles();
+      return;
+    }
+
+    const markers = [];
+    for (const t of trades) {
+      const entrySec = toIstChartSec(dateStr, t.entryTime, 59);
+      const entryBar = snapToNearestBarTime(entrySec);
+      if (entryBar) {
+        markers.push({
+          time: entryBar,
+          position: t.side === "CE" ? "belowBar" : "aboveBar",
+          color: t.side === "CE" ? "#16a34a" : "#dc2626",
+          shape: t.side === "CE" ? "arrowUp" : "arrowDown",
+          text: `${t.side} @${t.entryPrice}`
+        });
+      }
+
+      const exitSec = toIstChartSec(dateStr, t.exitTime, 59);
+      const exitBar = snapToNearestBarTime(exitSec);
+      if (exitBar) {
+        markers.push({
+          time: exitBar,
+          position: t.side === "CE" ? "aboveBar" : "belowBar",
+          color: t.pnlPts >= 0 ? "#2563eb" : "#b91c1c",
+          shape: "circle",
+          text: `${t.exitReason} (${t.pnlPts >= 0 ? "+" : ""}${t.pnlPts})`
+        });
+      }
+    }
+
+    CHART_STATE.backtestMarkers = markers;
+    applyVisibleCandles();
+  }
+
+  function clearBacktestMarkers() {
+    CHART_STATE.backtestMarkers = [];
+    applyVisibleCandles();
   }
 
   function handleLtpUpdate(data) {
@@ -487,7 +629,6 @@
     }
   }
 
-  // Hook into /api/ltp fetches automatically without breaking index.html
   function interceptLtpFetch() {
     const origFetch = window.fetch;
     window.fetch = async function (...args) {
@@ -531,7 +672,6 @@
       });
     }
 
-    // Enable Chain button toggle (so user can switch Chain-only, Split, or Candles-only)
     const chainBtn = document.getElementById("chainBtn");
     const chainBox = document.getElementById("chainContainer");
     const chartPanel = document.getElementById("chartPanel");
@@ -540,7 +680,7 @@
     if (chainBtn && chainBox && chartPanel) {
       chainBtn.addEventListener("click", () => {
         const chartOpen = chartPanel.classList.contains("open");
-        if (CHART_STATE.showChain && !chartOpen) return; // keep at least one open
+        if (CHART_STATE.showChain && !chartOpen) return;
         CHART_STATE.showChain = !CHART_STATE.showChain;
         chainBox.classList.toggle("ch-hidden", !CHART_STATE.showChain);
         chainBtn.classList.toggle("tab-active", CHART_STATE.showChain);
@@ -552,14 +692,13 @@
       });
     }
 
-    // Observe when #chartPanel opens/closes via #candleBtn
     if (chartPanel) {
       const mo = new MutationObserver(() => {
         if (chartPanel.classList.contains("open")) {
           setTimeout(() => {
             resizeChart();
-            if (!CHART_STATE.candles.length) fetchCandles();
-            else drawOverlayLines();
+            if (!CHART_STATE.allCandles.length) fetchCandles();
+            else applyVisibleCandles();
           }, 40);
         } else if (!CHART_STATE.showChain && chainBox && chainBtn) {
           CHART_STATE.showChain = true;
@@ -570,7 +709,6 @@
       });
       mo.observe(chartPanel, { attributes: true, attributeFilter: ["class"] });
 
-      // Auto-open chart side-by-side on desktop screens
       if (window.innerWidth >= 1180 && !chartPanel.classList.contains("open")) {
         chartPanel.classList.add("open");
         if (candleBtn) candleBtn.classList.add("tab-active");
@@ -580,7 +718,7 @@
 
   function restartCandlePolling() {
     if (CHART_STATE.candleTimer) clearInterval(CHART_STATE.candleTimer);
-    if (CHART_STATE.liveEnabled) {
+    if (CHART_STATE.liveEnabled && !CHART_STATE.replayCutoff) {
       CHART_STATE.candleTimer = setInterval(fetchCandles, 15000);
     }
   }
@@ -593,7 +731,6 @@
     fetchCandles();
     restartCandlePolling();
 
-    // If first /api/ltp finished before hook attached, pull once to draw lines immediately
     setTimeout(() => {
       if (!CHART_STATE.lastLtpData) {
         fetch(`/api/ltp?symbol=${encodeURIComponent(CHART_STATE.symbol)}`, { cache: "no-store" })
@@ -607,7 +744,11 @@
   window.LtpChartModule = {
     updateLtpData: handleLtpUpdate,
     refreshCandles: fetchCandles,
-    resize: resizeChart
+    resize: resizeChart,
+    setReplayCutoff,
+    clearReplayCutoff,
+    setBacktestMarkers,
+    clearBacktestMarkers
   };
 
   if (document.readyState === "loading") {
