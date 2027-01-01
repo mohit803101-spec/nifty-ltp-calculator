@@ -1,5 +1,5 @@
 // public/extras-module.js
-// Self-contained Historical Playback Toolbar + Compare Mode Modal (Index vs Index & Time A vs Time B)
+// Synced Historical Playback + COA 1.0 Session Backtest Simulator + Compare Mode Modal
 
 (function () {
   if (window.__LTP_EXTRAS_LOADED__) return;
@@ -9,12 +9,14 @@
     open: false,
     playing: false,
     playTimer: null,
-    speedMs: 1200,
+    speedMs: 800,
     wasLiveBeforeHistory: false,
     sessions: [],
     activeSession: null,
     times: [],
     currentIndex: 0,
+    isTestOnly: false,
+    lastBacktest: null,
     cache: new Map()
   };
 
@@ -23,6 +25,10 @@
   const fmtSigned = (n) => {
     const v = Math.round(Number(n) || 0);
     return (v > 0 ? "+" : "") + inFmt.format(v);
+  };
+  const fmtSigned2 = (n) => {
+    const v = Number(n) || 0;
+    return (v > 0 ? "+" : "") + v.toFixed(2);
   };
   const fmt2 = (n) => (typeof n === "number" ? n.toFixed(2) : String(n ?? "--"));
 
@@ -91,9 +97,11 @@
       .hb-btn:hover { background: #4b5563; }
       .hb-btn.hb-play { background: #16a34a; border-color: #15803d; }
       .hb-btn.hb-pause { background: #dc2626; border-color: #b91c1c; }
+      .hb-btn.hb-bt { background: #7c3aed; border-color: #6d28d9; color: #fff; }
+      .hb-btn.hb-bt:hover { background: #6d28d9; }
       .hb-btn.hb-live { background: #e11d48; border-color: #f43f5e; }
       .hb-slider {
-        width: 190px;
+        width: 185px;
         accent-color: #f59e0b;
         cursor: pointer;
       }
@@ -103,7 +111,7 @@
         font-size: 11px;
       }
 
-      /* COMPARE MODAL EXTRAS */
+      /* COMPARE & BACKTEST MODAL STYLES */
       .cmp-controls {
         display: flex;
         align-items: center;
@@ -136,14 +144,55 @@
         cursor: pointer;
       }
       .cmp-go:hover { background: #ea580c; }
+      .cmp-go.bt-run { background: #7c3aed; }
+      .cmp-go.bt-run:hover { background: #6d28d9; }
+      .cmp-go.bt-plot { background: #0d9488; }
+      .cmp-go.bt-plot:hover { background: #0f766e; }
+
+      .bt-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .bt-kpi {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        padding: 8px 10px;
+        text-align: center;
+      }
+      .bt-kpi-lbl {
+        font-size: 10px;
+        font-weight: 800;
+        color: #64748b;
+        text-transform: uppercase;
+      }
+      .bt-kpi-val {
+        font-size: 14px;
+        font-weight: 900;
+        margin-top: 2px;
+        color: #111827;
+      }
+      .bt-warn {
+        margin-bottom: 10px;
+        padding: 7px 10px;
+        border-radius: 4px;
+        background: #fef9c3;
+        border: 1px solid #eab308;
+        color: #854d0e;
+        font-weight: 700;
+        font-size: 11px;
+      }
+
       table.cmp-table {
         width: 100%;
         border-collapse: collapse;
-        font-size: 11.5px;
+        font-size: 11px;
       }
       table.cmp-table th, table.cmp-table td {
         border: 1px solid #d4d7dc;
-        padding: 6px 8px;
+        padding: 6px 6px;
         text-align: center;
         font-variant-numeric: tabular-nums;
       }
@@ -163,6 +212,22 @@
         background: #f58220;
         color: #ffffff;
         font-weight: 800;
+      }
+      tr.bt-trade-row { cursor: pointer; }
+      tr.bt-trade-row:hover td { background: #eff6ff !important; }
+      .bt-side-ce {
+        background: #dcfce7;
+        color: #166534;
+        font-weight: 900;
+        padding: 2px 6px;
+        border-radius: 3px;
+      }
+      .bt-side-pe {
+        background: #fee2e2;
+        color: #991b1b;
+        font-weight: 900;
+        padding: 2px 6px;
+        border-radius: 3px;
       }
       .cmp-pos { color: #15803d; font-weight: 800; }
       .cmp-neg { color: #dc2626; font-weight: 800; }
@@ -197,6 +262,7 @@
           <option value="800" selected>2x</option>
           <option value="350">4x</option>
         </select>
+        <button id="hbBacktestBtn" class="hb-btn hb-bt" title="Run COA 1.0 Session Backtest">⚡ Backtest</button>
       </div>
 
       <div class="hb-group">
@@ -213,6 +279,9 @@
 
     document.getElementById("hbSessionSelect").addEventListener("change", (e) => {
       stopPlayback();
+      if (window.LtpChartModule?.clearBacktestMarkers) {
+        window.LtpChartModule.clearBacktestMarkers();
+      }
       const [date, expiry] = String(e.target.value || "").split("|");
       loadHistorySession(date, expiry);
     });
@@ -251,6 +320,7 @@
       if (idx >= 0) jumpToIndex(idx);
     });
 
+    document.getElementById("hbBacktestBtn").addEventListener("click", openBacktestModal);
     document.getElementById("hbBackLiveBtn").addEventListener("click", exitHistoricalMode);
   }
 
@@ -269,10 +339,23 @@
   }
 
   function startPlayback() {
-    if (!HIST.times.length) return;
+    const stText = document.getElementById("hbStatusText");
+    if (!HIST.times.length) {
+      if (stText) stText.textContent = "No snapshots saved yet";
+      return;
+    }
+    if (HIST.times.length < 2) {
+      if (stText) {
+        stText.textContent = "Only 1 frame saved (need ≥2 mins from market hours)";
+      }
+      return;
+    }
+
     if (HIST.currentIndex >= HIST.times.length - 1) {
       HIST.currentIndex = 0;
+      jumpToIndex(0);
     }
+
     HIST.playing = true;
     const btn = document.getElementById("hbPlayBtn");
     if (btn) {
@@ -280,6 +363,7 @@
       btn.classList.remove("hb-play");
       btn.classList.add("hb-pause");
     }
+
     HIST.playTimer = setInterval(() => {
       if (HIST.currentIndex >= HIST.times.length - 1) {
         stopPlayback();
@@ -293,7 +377,7 @@
     return document.getElementById("symbolSelect")?.value || "NIFTY";
   }
 
-  function applySnapshotToUi(snap, session) {
+  function applySnapshotToUi(snap, session, timeKey) {
     if (!snap) return;
 
     const reconstructedDiversions =
@@ -312,20 +396,26 @@
       meta: {
         ...(snap.meta || {}),
         istDate: session?.date || snap.meta?.istDate || "",
-        istTime: `${snap.istTime || snap.istHm || ""} (REPLAY)`
+        istTime: `${snap.istTime || timeKey || ""} (REPLAY)`
       },
       storage: {
         enabled: true,
         saved: true,
-        istTime: `REPLAY ${snap.istHm || ""}`
+        istTime: `REPLAY ${timeKey || snap.istHm || ""}`
       }
     };
 
     if (typeof window.renderAll === "function") {
       window.renderAll(payload);
     }
-    if (window.LtpChartModule && typeof window.LtpChartModule.updateLtpData === "function") {
-      window.LtpChartModule.updateLtpData(payload);
+    if (window.LtpChartModule) {
+      if (typeof window.LtpChartModule.updateLtpData === "function") {
+        window.LtpChartModule.updateLtpData(payload);
+      }
+      // Rewind the 5-Min candlesticks strictly to this exact replay minute
+      if (typeof window.LtpChartModule.setReplayCutoff === "function" && session?.date && timeKey) {
+        window.LtpChartModule.setReplayCutoff(session.date, timeKey, payload.meta?.spotPrice);
+      }
     }
   }
 
@@ -340,11 +430,14 @@
     const stText = document.getElementById("hbStatusText");
     if (slider) slider.value = String(safeIdx);
     if (timeSel) timeSel.value = timeKey;
-    if (stText) stText.textContent = `${timeKey} (${safeIdx + 1}/${HIST.times.length})`;
+    if (stText) {
+      const testTag = HIST.isTestOnly ? " [Test]" : "";
+      stText.textContent = `${timeKey} (${safeIdx + 1}/${HIST.times.length})${testTag}`;
+    }
 
     const cacheKey = `${HIST.activeSession.key}|${timeKey}`;
     if (HIST.cache.has(cacheKey)) {
-      applySnapshotToUi(HIST.cache.get(cacheKey), HIST.activeSession);
+      applySnapshotToUi(HIST.cache.get(cacheKey), HIST.activeSession, timeKey);
       return;
     }
 
@@ -359,7 +452,7 @@
       const json = await res.json();
       if (json?.ok && json.snapshot) {
         HIST.cache.set(cacheKey, json.snapshot);
-        applySnapshotToUi(json.snapshot, HIST.activeSession);
+        applySnapshotToUi(json.snapshot, HIST.activeSession, timeKey);
       }
     } catch (_) {}
   }
@@ -385,6 +478,7 @@
       HIST.sessions = Array.isArray(json.sessions) ? json.sessions : [];
       HIST.activeSession = json.activeSession || null;
       HIST.times = Array.isArray(json.times) ? json.times : [];
+      HIST.isTestOnly = Boolean(json.isTestOnly);
 
       if (!HIST.sessions.length || !HIST.times.length) {
         if (sessSel) sessSel.innerHTML = `<option value="">No recorded sessions</option>`;
@@ -395,9 +489,10 @@
           slider.value = "0";
         }
         if (statusEl) {
-          statusEl.textContent = json.storageEnabled === false
-            ? "Add Upstash Redis keys in Vercel"
-            : "No snapshots yet (run cron-snapshot)";
+          statusEl.textContent =
+            json.storageEnabled === false
+              ? "Add Upstash Redis keys in Vercel"
+              : "No snapshots yet (cron records 09:15–15:30 IST)";
         }
         return;
       }
@@ -443,7 +538,6 @@
     const liveBtn = document.getElementById("liveToggleBtn");
     const bar = document.getElementById("histBar");
 
-    // Pause live polling while replaying
     if (liveBtn && liveBtn.classList.contains("live-active")) {
       HIST.wasLiveBeforeHistory = true;
       liveBtn.click();
@@ -469,11 +563,252 @@
     if (histBtn) histBtn.classList.remove("tab-active");
     if (bar) bar.classList.remove("open");
 
+    if (window.LtpChartModule?.clearReplayCutoff) {
+      window.LtpChartModule.clearReplayCutoff();
+    }
+
     if (HIST.wasLiveBeforeHistory && liveBtn && !liveBtn.classList.contains("live-active")) {
       liveBtn.click();
     }
     if (typeof window.fetchLtp === "function") {
       window.fetchLtp();
+    }
+  }
+
+  /* ================= COA 1.0 SESSION BACKTEST SIMULATOR MODAL ================= */
+  function buildBacktestModal() {
+    if (document.getElementById("backtestModal")) return;
+
+    const modal = document.createElement("div");
+    modal.id = "backtestModal";
+    modal.className = "modal-bg";
+    modal.innerHTML = `
+      <div class="modal-box" style="max-width:960px;">
+        <div class="modal-header">
+          <div id="btModalTitle" class="modal-title" style="font-size:15px;">COA 1.0 Session Backtester</div>
+          <button class="modal-x" id="btCloseX">×</button>
+        </div>
+
+        <div class="modal-content">
+          <div class="cmp-controls">
+            <label style="font-weight:800;">Buffer:</label>
+            <select id="btBufferSel" class="cmp-select" title="Entry distance buffer from EOS/EOR">
+              <option value="0">0 pts</option>
+              <option value="5" selected>5 pts</option>
+              <option value="10">10 pts</option>
+              <option value="15">15 pts</option>
+            </select>
+
+            <label style="font-weight:800;">Stop-Loss:</label>
+            <select id="btSlSel" class="cmp-select" title="Stop-Loss Level">
+              <option value="moderate" selected>Moderate (EOS-1 / EOR+1)</option>
+              <option value="maxPain">Max Pain (EOS-2 / EOR+2)</option>
+            </select>
+
+            <label style="font-weight:800;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+              <input id="btFlipChk" type="checkbox" checked />
+              Exit on Scenario Flip
+            </label>
+
+            <button id="btRunBtn" class="cmp-go bt-run">⚡ Run Backtest</button>
+            <button id="btPlotBtn" class="cmp-go bt-plot" style="display:none;">Plot Markers on Chart</button>
+          </div>
+
+          <div id="btResultArea">
+            <div class="cmp-note">Click "Run Backtest" to simulate pure COA 1.0 entries/exits across this session.</div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-close-blue" id="btCloseBtn">CLOSE</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const closeModal = () => modal.classList.remove("open");
+    document.getElementById("btCloseX").addEventListener("click", closeModal);
+    document.getElementById("btCloseBtn").addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.getElementById("btRunBtn").addEventListener("click", runSessionBacktest);
+    document.getElementById("btPlotBtn").addEventListener("click", () => {
+      if (!HIST.lastBacktest || !HIST.activeSession) return;
+      if (window.LtpChartModule?.setBacktestMarkers) {
+        window.LtpChartModule.setBacktestMarkers(
+          HIST.lastBacktest.trades || [],
+          HIST.activeSession.date
+        );
+      }
+      // Ensure right chart panel is visible
+      const chartPanel = document.getElementById("chartPanel");
+      const candleBtn = document.getElementById("candleBtn");
+      if (chartPanel && !chartPanel.classList.contains("open")) {
+        chartPanel.classList.add("open");
+        if (candleBtn) candleBtn.classList.add("tab-active");
+      }
+      closeModal();
+    });
+  }
+
+  function openBacktestModal() {
+    const modal = document.getElementById("backtestModal");
+    if (!modal) return;
+    const title = document.getElementById("btModalTitle");
+    if (HIST.activeSession && title) {
+      title.textContent = `COA 1.0 Backtest — ${HIST.activeSession.symbol} (${formatDateLabel(HIST.activeSession.date)})`;
+    }
+    modal.classList.add("open");
+    runSessionBacktest();
+  }
+
+  async function runSessionBacktest() {
+    const out = document.getElementById("btResultArea");
+    const plotBtn = document.getElementById("btPlotBtn");
+    if (plotBtn) plotBtn.style.display = "none";
+
+    if (!HIST.activeSession) {
+      out.innerHTML = `<div class="cmp-note">No recorded Redis session selected. Wait for 09:15–15:30 IST snapshots first.</div>`;
+      return;
+    }
+
+    const buffer = document.getElementById("btBufferSel").value;
+    const slMode = document.getElementById("btSlSel").value;
+    const exitOnFlip = document.getElementById("btFlipChk").checked ? "1" : "0";
+
+    out.innerHTML = `<div class="cmp-note">Simulating COA 1.0 rules across ${HIST.activeSession.symbol} (${formatDateLabel(HIST.activeSession.date)})...</div>`;
+
+    try {
+      const params = new URLSearchParams({
+        mode: "backtest",
+        symbol: HIST.activeSession.symbol,
+        date: HIST.activeSession.date,
+        expiry: HIST.activeSession.expiry,
+        buffer,
+        slMode,
+        exitOnFlip
+      });
+
+      const res = await fetch(`/api/history?${params.toString()}`, { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json?.error || `HTTP ${res.status}`);
+
+      if (!json.backtest) {
+        throw new Error("Backtest engine missing in api/history.js — commit Fix 3B to api/history.js first.");
+      }
+
+      const bt = json.backtest;
+      const s = bt.summary;
+      const trades = bt.trades || [];
+      HIST.lastBacktest = bt;
+
+      if (plotBtn && trades.length > 0) {
+        plotBtn.style.display = "inline-block";
+      }
+
+      let warnHtml = "";
+      if (json.isTestOnly || s.framesAnalyzed < 5) {
+        warnHtml = `
+          <div class="bt-warn">
+            Only ${s.framesAnalyzed} snapshot(s) found (${s.startTime}–${s.endTime} IST). Full-session COA 1.0 signals require continuous 1-minute snapshots recorded by cron-job.org during NSE market hours (09:15–15:30 IST).
+          </div>
+        `;
+      }
+
+      const kpiHtml = `
+        <div class="bt-kpi-grid">
+          <div class="bt-kpi">
+            <div class="bt-kpi-lbl">Frames</div>
+            <div class="bt-kpi-val">${s.framesAnalyzed} (${s.startTime}–${s.endTime})</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi-lbl">Trades (W / L)</div>
+            <div class="bt-kpi-val">${s.totalTrades} (${s.wins}W / ${s.losses}L)</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi-lbl">Win Rate</div>
+            <div class="bt-kpi-val ${s.winRate >= 50 ? "cmp-pos" : "cmp-neg"}">${s.winRate.toFixed(1)}%</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi-lbl">Net Spot Pts</div>
+            <div class="bt-kpi-val ${s.netPoints >= 0 ? "cmp-pos" : "cmp-neg"}">${fmtSigned2(s.netPoints)}</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi-lbl">Est. 1-Lot Option P&amp;L</div>
+            <div class="bt-kpi-val ${s.estOptionPnl >= 0 ? "cmp-pos" : "cmp-neg"}">₹${fmtSigned(s.estOptionPnl)}</div>
+          </div>
+          <div class="bt-kpi">
+            <div class="bt-kpi-lbl">Max Drawdown</div>
+            <div class="bt-kpi-val cmp-neg">-${s.maxDrawdownPts.toFixed(2)} pts</div>
+          </div>
+        </div>
+      `;
+
+      let tableHtml = "";
+      if (trades.length === 0) {
+        tableHtml = `<div class="cmp-note">No COA 1.0 trade triggers hit in this session (try increasing Buffer to 10–15 pts or wait for full market-hour data).</div>`;
+      } else {
+        tableHtml = `
+          <div style="font-size:10.5px;color:#4b5563;margin-bottom:6px;font-weight:700;">
+            Tip: Click any trade row below to jump the Option Chain &amp; 5-Min Chart directly to that entry minute.
+          </div>
+          <table class="cmp-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Side</th>
+                <th>Entry</th>
+                <th>COA Scenario</th>
+                <th>Level Used</th>
+                <th>Target / SL</th>
+                <th>Exit</th>
+                <th>Reason</th>
+                <th>Spot Pts</th>
+                <th>Est. ₹ P&amp;L</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${trades
+                .map(
+                  (t, i) => `
+                <tr class="bt-trade-row" data-jump-time="${t.entryTime}">
+                  <td><strong>${i + 1}</strong></td>
+                  <td><span class="${t.side === "CE" ? "bt-side-ce" : "bt-side-pe"}">${t.side}</span></td>
+                  <td><strong>${t.entryTime}</strong><br>${fmt2(t.entryPrice)}</td>
+                  <td>#${t.scenarioId} ${t.scenarioName}</td>
+                  <td>${t.levelUsed}</td>
+                  <td>T: ${fmt2(t.target)}<br>SL: ${fmt2(t.sl)}</td>
+                  <td><strong>${t.exitTime}</strong><br>${fmt2(t.exitPrice)}</td>
+                  <td><strong>${t.exitReason}</strong></td>
+                  <td class="${t.pnlPts >= 0 ? "cmp-pos" : "cmp-neg"}">${fmtSigned2(t.pnlPts)}</td>
+                  <td class="${t.estOptionPnl >= 0 ? "cmp-pos" : "cmp-neg"}">₹${fmtSigned(t.estOptionPnl)}</td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        `;
+      }
+
+      out.innerHTML = warnHtml + kpiHtml + tableHtml;
+
+      // Wire clickable trade rows to jump directly to entry time in Historical Replay
+      out.querySelectorAll("[data-jump-time]").forEach((rowEl) => {
+        rowEl.addEventListener("click", () => {
+          const hm = rowEl.getAttribute("data-jump-time");
+          const idx = HIST.times.indexOf(hm);
+          if (idx >= 0) {
+            stopPlayback();
+            document.getElementById("backtestModal").classList.remove("open");
+            jumpToIndex(idx);
+          }
+        });
+      });
+    } catch (err) {
+      out.innerHTML = `<div class="cmp-note cmp-neg">Backtest Error: ${err.message}</div>`;
     }
   }
 
@@ -500,7 +835,6 @@
         </div>
 
         <div class="modal-content">
-          <!-- TAB 1: INDEX VS INDEX -->
           <div id="cmpPaneIndex" class="cmp-pane">
             <div class="cmp-controls">
               <label style="font-weight:800;">Index A:</label>
@@ -524,7 +858,6 @@
             <div id="cmpIndexResult"><div class="cmp-note">Click "Compare Live" to compare two NSE indices side-by-side.</div></div>
           </div>
 
-          <!-- TAB 2: TIME A VS TIME B -->
           <div id="cmpPaneTime" class="cmp-pane" style="display:none;">
             <div class="cmp-controls">
               <label style="font-weight:800;">Time A:</label>
@@ -804,18 +1137,19 @@
       });
     }
 
-    // If user switches symbol while in Historical mode, reload sessions for that symbol
     const symSel = document.getElementById("symbolSelect");
     if (symSel) {
       symSel.addEventListener("change", () => {
         if (HIST.open) {
           stopPlayback();
+          if (window.LtpChartModule?.clearBacktestMarkers) {
+            window.LtpChartModule.clearBacktestMarkers();
+          }
           loadHistorySession();
         }
       });
     }
 
-    // If user clicks Live manually while in Historical mode, exit Historical mode
     const liveBtn = document.getElementById("liveToggleBtn");
     if (liveBtn) {
       liveBtn.addEventListener("click", () => {
@@ -825,6 +1159,9 @@
             HIST.open = false;
             document.getElementById("historicalBtn")?.classList.remove("tab-active");
             document.getElementById("histBar")?.classList.remove("open");
+            if (window.LtpChartModule?.clearReplayCutoff) {
+              window.LtpChartModule.clearReplayCutoff();
+            }
             if (typeof window.fetchLtp === "function") window.fetchLtp();
           }
         }, 30);
@@ -835,6 +1172,7 @@
   function boot() {
     injectStyles();
     buildHistoricalBar();
+    buildBacktestModal();
     buildCompareModal();
     wireButtons();
   }
