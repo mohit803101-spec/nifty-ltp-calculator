@@ -113,10 +113,7 @@
     .icon-btn.orange-btn { background: #f97316; color: #fff; border-color: #ea580c; }
 
     /* CENTER SCENARIO BANNER */
-    .banner-wrap {
-      display: flex;
-      justify-content: center;
-    }
+    .banner-wrap { display: flex; justify-content: center; }
     .scenario-banner {
       padding: 6px 22px;
       border-radius: 6px;
@@ -160,11 +157,7 @@
     .st-red { color: #f87171; font-weight: 700; }
     .st-yellow { color: #fde047; font-weight: 700; }
 
-    .mode-controls {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
+    .mode-controls { display: flex; align-items: center; gap: 5px; }
     .mode-btn {
       height: 22px;
       padding: 0 9px;
@@ -235,7 +228,7 @@
       border-right: 2px solid #fff;
     }
 
-    /* ================= 4. WORKSPACE (CHAIN + RIGHT CHART SLOT) ================= */
+    /* ================= 4. WORKSPACE ================= */
     .error-banner {
       display: none;
       margin: 6px 8px;
@@ -317,19 +310,10 @@
     .sub-bull { background: #5db85b; color: #ffffff; }
     .sub-bear { background: #ef4444; color: #ffffff; }
     .sub-neut { background: #e5e7eb; color: #1f2937; border: 1px solid #cbd5e1; }
-
-    .sr-center-tag {
-      text-align: center;
-      font-size: 10px;
-      font-weight: 800;
-      color: #475569;
-    }
+    .sr-center-tag { text-align: center; font-size: 10px; font-weight: 800; color: #475569; }
 
     /* ================= 5. ICONIC OPTION CHAIN TABLE ================= */
-    .table-scroll {
-      width: 100%;
-      overflow-x: auto;
-    }
+    .table-scroll { width: 100%; overflow-x: auto; }
     table.ltp-table {
       width: 100%;
       border-collapse: collapse;
@@ -369,26 +353,11 @@
       color: #111827;
     }
     table.ltp-table tbody td.itm { background: var(--itm-bg); }
+    table.ltp-table tbody td.c-cyan { background: var(--cell-cyan) !important; color: #000 !important; }
+    table.ltp-table tbody td.c-yellow { background: var(--cell-yellow) !important; color: #000 !important; }
+    table.ltp-table tbody td.c-green { background: var(--cell-green) !important; color: #052e16 !important; }
+    table.ltp-table tbody td.c-red { background: var(--cell-red) !important; color: #450a0a !important; }
 
-    /* EXACT ORIGINAL HIGHLIGHT COLORS */
-    table.ltp-table tbody td.c-cyan {
-      background: var(--cell-cyan) !important;
-      color: #000 !important;
-    }
-    table.ltp-table tbody td.c-yellow {
-      background: var(--cell-yellow) !important;
-      color: #000 !important;
-    }
-    table.ltp-table tbody td.c-green {
-      background: var(--cell-green) !important;
-      color: #052e16 !important;
-    }
-    table.ltp-table tbody td.c-red {
-      background: var(--cell-red) !important;
-      color: #450a0a !important;
-    }
-
-    /* SIGNATURE ORANGE STRIKE COLUMN */
     table.ltp-table tbody td.td-strike {
       background: var(--orange-strike) !important;
       color: #ffffff !important;
@@ -399,11 +368,12 @@
       border-right: 1px solid var(--orange-strike-dark);
       cursor: pointer;
     }
-    table.ltp-table tbody td.td-strike:hover {
-      background: var(--orange-strike-dark) !important;
+    table.ltp-table tbody td.td-strike.atm-row-strike {
+      background: #c2410c !important;
+      box-shadow: inset 0 0 0 1.5px #fef08a;
     }
+    table.ltp-table tbody td.td-strike:hover { background: var(--orange-strike-dark) !important; }
 
-    /* 4-LINE METRIC CELL */
     .v-num { font-size: 11px; font-weight: 700; color: #000; }
     .v-pct { font-size: 10px; font-weight: 700; color: #111; }
     .v-vel { font-size: 9.5px; font-weight: 700; }
@@ -411,7 +381,6 @@
     .v-vel.dn { color: #dc2626; }
     .v-vel.zero { color: #6b7280; }
 
-    /* 2026 ACCRETION BADGE */
     .acc-tag {
       display: block;
       margin: 2px auto 0;
@@ -424,32 +393,19 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .acc-first {
-      background: #fde68a;
-      color: #7c2d12;
-      border: 1px solid #d97706;
-    }
-    .acc-second {
-      background: #e5e7eb;
-      color: #1f2937;
-      border: 1px solid #9ca3af;
-    }
+    .acc-first { background: #fde68a; color: #7c2d12; border: 1px solid #d97706; }
+    .acc-second { background: #e5e7eb; color: #1f2937; border: 1px solid #9ca3af; }
 
-    /* REVERSAL / LTP CELL */
-    td.td-rev {
-      cursor: pointer;
-      font-size: 11px;
-      font-weight: 700;
-      color: #111;
-    }
+    td.td-rev { cursor: pointer; font-size: 11px; font-weight: 700; color: #111; }
     td.td-rev:hover { background: #e0f2fe !important; }
-    .brk-txt { font-size: 10px; font-weight: 700; color: #374151; }
+    .brk-bo { font-size: 10px; font-weight: 800; color: #166534; }
+    .brk-bd { font-size: 10px; font-weight: 800; color: #991b1b; }
     .ltp-px { font-size: 11px; font-weight: 800; color: #000; }
     .ltp-ch { font-size: 9.5px; font-weight: 700; }
     .pos { color: #15803d; }
     .neg { color: #dc2626; }
 
-    /* ================= ICONIC RED IMAGINARY LINE ================= */
+    /* ICONIC RED IMAGINARY LINE */
     tr.imag-row td {
       background: #ffffff !important;
       border-left: none !important;
@@ -485,7 +441,6 @@
     }
     .imag-spot-btn:hover { background: #fef2f2; }
 
-    /* ================= TOTALS & PE-CE ROW ================= */
     tr.totals-row td {
       background: #f3f4f6 !important;
       border-top: 2px solid #9ca3af;
@@ -500,9 +455,9 @@
       font-size: 10px;
     }
 
-    /* ================= RIGHT CHART PANEL (STEP 6 SLOT) ================= */
+    /* RIGHT CHART PANEL (POPULATED BY /chart-module.js) */
     .chart-panel {
-      width: 390px;
+      width: 440px;
       flex-shrink: 0;
       background: #ffffff;
       border: 1px solid var(--border);
@@ -510,46 +465,8 @@
       flex-direction: column;
     }
     .chart-panel.open { display: flex; }
-    .chart-head {
-      padding: 6px 8px;
-      border-bottom: 1px solid var(--grid-line);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      background: #fafafa;
-    }
-    .chart-head-title { font-size: 11.5px; font-weight: 800; color: #111; }
-    .chart-subbar {
-      padding: 4px 8px;
-      border-bottom: 1px solid var(--grid-line);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 10.5px;
-      font-weight: 700;
-      color: #374151;
-    }
-    .chart-body-slot {
-      padding: 10px;
-      min-height: 360px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .ml-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 10px;
-      border-radius: 4px;
-      font-weight: 800;
-      font-size: 11.5px;
-    }
-    .ml-r { background: #fef2f2; border-left: 4px solid #dc2626; color: #991b1b; }
-    .ml-s { background: #f0fdf4; border-left: 4px solid #16a34a; color: #166534; }
 
-    /* ================= BOTTOM DARK FOOTER BAR ================= */
+    /* BOTTOM DARK FOOTER BAR */
     .footer-bar {
       position: fixed;
       bottom: 0;
@@ -567,7 +484,7 @@
       border-top: 1px solid #27272a;
     }
 
-    /* ================= MODALS (EXACT ORIGINAL STYLE) ================= */
+    /* ================= MODALS ================= */
     .modal-bg {
       position: fixed;
       inset: 0;
@@ -590,7 +507,7 @@
       overflow: hidden;
       box-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
     }
-    .modal-box.sm { max-width: 400px; }
+    .modal-box.sm { max-width: 420px; }
     .modal-header {
       padding: 12px 16px 8px;
       display: flex;
@@ -598,21 +515,8 @@
       justify-content: space-between;
       border-bottom: 1px solid #e5e7eb;
     }
-    .modal-title {
-      font-size: 16px;
-      font-weight: 700;
-      color: #111827;
-      text-align: center;
-      flex: 1;
-    }
-    .modal-x {
-      background: none;
-      border: none;
-      font-size: 20px;
-      cursor: pointer;
-      color: #6b7280;
-      line-height: 1;
-    }
+    .modal-title { font-size: 16px; font-weight: 700; color: #111827; text-align: center; flex: 1; }
+    .modal-x { background: none; border: none; font-size: 20px; cursor: pointer; color: #6b7280; line-height: 1; }
     .modal-tabs {
       display: flex;
       align-items: center;
@@ -632,14 +536,8 @@
       cursor: pointer;
       border-bottom: 2.5px solid transparent;
     }
-    .mtab.active {
-      color: #16a34a;
-      border-bottom-color: #16a34a;
-    }
-    .modal-content {
-      padding: 14px 16px;
-      overflow-y: auto;
-    }
+    .mtab.active { color: #16a34a; border-bottom-color: #16a34a; }
+    .modal-content { padding: 14px 16px; overflow-y: auto; }
     .modal-footer {
       padding: 8px 16px;
       border-top: 1px solid #e5e7eb;
@@ -658,86 +556,22 @@
       cursor: pointer;
     }
 
-    /* EXACT 4x9 VISUAL COA 1.0 MATRIX TABLE */
-    table.coa-grid {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: center;
-      font-size: 11.5px;
-    }
-    table.coa-grid th, table.coa-grid td {
-      border: 1.5px solid #cbd5e1;
-      padding: 8px 4px;
-      vertical-align: middle;
-    }
-    table.coa-grid th {
-      background: #f8fafc;
-      font-size: 13px;
-      font-weight: 800;
-      color: #111827;
-    }
-    table.coa-grid th.coa-col-active {
-      background: #2563eb;
-      color: #ffffff;
-    }
-    table.coa-grid td.coa-row-lbl {
-      background: #f8fafc;
-      font-weight: 800;
-      text-align: left;
-      padding-left: 10px;
-      width: 130px;
-      color: #111827;
-    }
-    table.coa-grid td.coa-green {
-      background: #16a34a;
-      color: #ffffff;
-      font-weight: 900;
-      font-size: 12.5px;
-    }
-    table.coa-grid td.coa-red {
-      background: #dc2626;
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 10px;
-    }
-    table.coa-grid td.coa-strong {
-      background: #ffffff;
-      color: #111827;
-      font-weight: 800;
-    }
-    table.coa-grid td.coa-arrow {
-      background: #ffffff;
-      font-size: 20px;
-      font-weight: 900;
-      color: #eab308;
-      text-shadow: 0 0 1px #854d0e;
-    }
-    table.coa-grid td.coa-active-cell {
-      box-shadow: inset 0 0 0 3px #1d4ed8;
-    }
+    table.coa-grid { width: 100%; border-collapse: collapse; text-align: center; font-size: 11.5px; }
+    table.coa-grid th, table.coa-grid td { border: 1.5px solid #cbd5e1; padding: 8px 4px; vertical-align: middle; }
+    table.coa-grid th { background: #f8fafc; font-size: 13px; font-weight: 800; color: #111827; }
+    table.coa-grid th.coa-col-active { background: #2563eb; color: #ffffff; }
+    table.coa-grid td.coa-row-lbl { background: #f8fafc; font-weight: 800; text-align: left; padding-left: 10px; width: 130px; color: #111827; }
+    table.coa-grid td.coa-green { background: #16a34a; color: #ffffff; font-weight: 900; font-size: 12.5px; }
+    table.coa-grid td.coa-red { background: #dc2626; color: #ffffff; font-weight: 800; font-size: 10px; }
+    table.coa-grid td.coa-strong { background: #ffffff; color: #111827; font-weight: 800; }
+    table.coa-grid td.coa-arrow { background: #ffffff; font-size: 20px; font-weight: 900; color: #eab308; text-shadow: 0 0 1px #854d0e; }
+    table.coa-grid td.coa-active-cell { box-shadow: inset 0 0 0 3px #1d4ed8; }
 
-    /* SHIFT LOG TABLE (DARK HEADER LIKE ORIGINAL) */
-    table.log-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 11px;
-    }
-    table.log-table th {
-      background: #1f2937;
-      color: #ffffff;
-      padding: 7px 6px;
-      text-align: left;
-      font-weight: 700;
-      border: 1px solid #374151;
-    }
-    table.log-table td {
-      padding: 6px;
-      border: 1px solid #e5e7eb;
-      color: #111827;
-    }
+    table.log-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    table.log-table th { background: #1f2937; color: #ffffff; padding: 7px 6px; text-align: left; font-weight: 700; border: 1px solid #374151; }
+    table.log-table td { padding: 6px; border: 1px solid #e5e7eb; color: #111827; }
     table.log-table tbody tr:nth-child(even) { background: #f9fafb; }
 
-    /* MARKET PRICES & REVERSAL POPUPS */
     .mp-list { display: flex; flex-direction: column; gap: 6px; }
     .mp-row {
       display: flex;
@@ -747,7 +581,7 @@
       background: #f3f4f6;
       border-radius: 4px;
       border: 1px solid #e5e7eb;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
     }
     .mp-row .mp-k { color: #4b5563; }
@@ -803,7 +637,7 @@
 
     <div class="top-right">
       <button id="scalperBtn" class="icon-btn blue-btn" title="Scalper Settings (2026 Accretion)">⚙ Scalper</button>
-      <button id="compareBtn" class="icon-btn orange-btn" title="Compare Mode (Step 7)">Compare</button>
+      <button id="compareBtn" class="icon-btn orange-btn" title="Compare Mode">Compare</button>
       <button id="refreshBtn" class="icon-btn" title="Force Refresh Now">↻</button>
     </div>
   </header>
@@ -831,7 +665,7 @@
 
     <div class="mode-controls">
       <button id="liveToggleBtn" class="mode-btn live-active" title="Toggle 5s Auto-Refresh">Live</button>
-      <button id="historicalBtn" class="mode-btn" title="Historical Playback (Step 7)">Historical</button>
+      <button id="historicalBtn" class="mode-btn" title="Historical Playback & Backtest">Historical</button>
       <button id="chainBtn" class="mode-btn tab-active">Chain</button>
       <button id="candleBtn" class="mode-btn">Candles</button>
     </div>
@@ -866,7 +700,7 @@
 
   <div id="errorBanner" class="error-banner"></div>
 
-  <!-- 4. WORKSPACE: OPTION CHAIN + RIGHT MAGICAL LINES CHART SLOT -->
+  <!-- 4. WORKSPACE: OPTION CHAIN + RIGHT CHART PANEL -->
   <main class="workspace">
     <section id="chainContainer" class="chain-container">
       <!-- RESISTANCE & SUPPORT HEADER CALLOUTS -->
@@ -905,9 +739,9 @@
               <th class="th-oichg">OI Chg</th>
               <th class="th-metric">OI</th>
               <th class="th-metric">VOLUME</th>
-              <th id="thCallRev" class="th-rev">S-REVERSAL</th>
+              <th id="thCallRev" class="th-rev">R-REVERSAL</th>
               <th class="th-strike">ATM → STRIKE</th>
-              <th id="thPutRev" class="th-rev">R-REVERSAL</th>
+              <th id="thPutRev" class="th-rev">S-REVERSAL</th>
               <th class="th-metric">VOLUME</th>
               <th class="th-metric">OI</th>
               <th class="th-oichg">OI Chg</th>
@@ -927,22 +761,9 @@
       </div>
     </section>
 
-    <!-- RIGHT CHART PANEL (MATCHING ORIGINAL HEADER; WIRED IN STEP 6) -->
+    <!-- RIGHT CHART PANEL (WIRED BY /chart-module.js) -->
     <aside id="chartPanel" class="chart-panel">
-      <div class="chart-head">
-        <span class="chart-head-title">6 Magical SPOT Lines :</span>
-        <div style="display:flex;gap:4px;">
-          <button class="mode-btn live-active">Live</button>
-          <button id="aiLtpBtn" class="mode-btn">AI LTP</button>
-        </div>
-      </div>
-      <div class="chart-subbar">
-        <span>5Min ▾</span>
-        <span>1D ▾</span>
-        <span>SET D ▾</span>
-        <span style="margin-left:auto;color:#2563eb;">Step 6 Chart Slot</span>
-      </div>
-      <div id="magicalSlot" class="chart-body-slot"></div>
+      <div id="magicalSlot"></div>
     </aside>
   </main>
 
@@ -1123,9 +944,7 @@
 
     function buildSideMainPill(sideLabel, sideObj) {
       if (!sideObj) return `${sideLabel} --`;
-      if (sideObj.status === "STRONG") {
-        return `${sideLabel} ${sideObj.strike} - STRONG`;
-      }
+      if (sideObj.status === "STRONG") return `${sideLabel} ${sideObj.strike} - STRONG`;
       return `${sideLabel} ${sideObj.strike} - ${sideObj.status}-${sideObj.targetStrike}`;
     }
 
@@ -1134,7 +953,6 @@
       let text = sideObj.pressureTag || "STABLE STRONG";
       if (sideObj.status === "WTT") text = "WEAK TOWARDS TOP";
       else if (sideObj.status === "WTB") text = "WEAK TOWARDS BOTTOM";
-
       const dir = sideObj.pressureDirection;
       const cls = dir === "BULLISH" ? "sub-bull" : dir === "BEARISH" ? "sub-bear" : "sub-neut";
       return { text, cls };
@@ -1190,9 +1008,15 @@
       const cls = `td-rev ${isItm ? "itm" : ""}`;
 
       if (state.spotMode) {
-        const lbl = side === "call" ? row.reversals.sReversalLabel : row.reversals.rReversalLabel;
-        const isBreak = lbl === "Break Out" || lbl === "Break Down";
-        return `<td class="${cls}" data-strike="${row.strike}">${isBreak ? `<span class="brk-txt">${lbl}</span>` : lbl}</td>`;
+        // Call Side = R-REVERSAL (Resistance), Put Side = S-REVERSAL (Support)
+        const lbl = side === "call" ? row.reversals.rReversalLabel : row.reversals.sReversalLabel;
+        if (lbl === "Break Out") {
+          return `<td class="${cls}" data-strike="${row.strike}"><span class="brk-bo">Break Out</span></td>`;
+        }
+        if (lbl === "Break Down") {
+          return `<td class="${cls}" data-strike="${row.strike}"><span class="brk-bd">Break Down</span></td>`;
+        }
+        return `<td class="${cls}" data-strike="${row.strike}">${lbl}</td>`;
       } else {
         const o = row[side];
         const chCls = o.chg >= 0 ? "pos" : "neg";
@@ -1241,7 +1065,6 @@
         if (val === "WTT") return `<td class="coa-arrow ${act}" title="Weak Towards Top">⬆</td>`;
         return `<td class="coa-arrow ${act}" title="Weak Towards Bottom">⬇</td>`;
       };
-
       const renderTradeCell = (val, isActive) => {
         const act = isActive ? "coa-active-cell" : "";
         if (val === "CE" || val === "PE") return `<td class="coa-green ${act}">${val}</td>`;
@@ -1278,9 +1101,8 @@
 
     function renderAll(data) {
       state.lastData = data;
-      const { meta, scenario, support, resistance, riskStrip, magicalLines, totals, strikes } = data;
+      const { meta, scenario, support, resistance, riskStrip, totals, strikes } = data;
 
-      // Sync Expiry dropdown (DD-MM-YYYY display)
       const expSel = document.getElementById("expirySelect");
       if (Array.isArray(meta.expiries) && meta.expiries.length) {
         const currentVals = [...expSel.options].map((o) => o.value).join(",");
@@ -1294,14 +1116,12 @@
         state.expiry = meta.expiry;
       }
 
-      // Banner
       const bannerTitle = buildBannerTitle(meta.symbol, scenario);
       const bannerEl = document.getElementById("scenarioBanner");
       const colorMap = { red: "b-red", green: "b-green", yellow: "b-yellow", blue: "b-blue" };
       bannerEl.className = `scenario-banner ${colorMap[scenario.bannerColor] || "b-blue"}`;
       bannerEl.textContent = bannerTitle;
 
-      // Status Row
       const timeStr = meta.istTime || new Date(meta.timestamp).toLocaleTimeString("en-IN");
       document.getElementById("istClock").textContent = `${meta.istDate ? formatExpiryLabel(meta.istDate) + " " : ""}${timeStr}`;
       document.getElementById("coaClock").textContent = `Today ${timeStr}`;
@@ -1322,7 +1142,6 @@
         ? `ON ≥${state.scalperThreshold}%`
         : "OFF";
 
-      // Dual Risk Strip + LOT
       document.getElementById("lotBadge").textContent = `LOT : ${meta.lotSize}`;
       document.getElementById("resRisky").textContent = fmt2(riskStrip.resistance.risky);
       document.getElementById("resModerate").textContent = fmt2(riskStrip.resistance.moderate);
@@ -1334,7 +1153,6 @@
       document.getElementById("supMaxPain").textContent = fmt2(riskStrip.support.maxPain);
       document.getElementById("supMaxGain").textContent = fmt2(riskStrip.support.maxGain);
 
-      // Resistance & Support Callout Strip
       document.getElementById("resMainPill").textContent = buildSideMainPill("RESISTANCE", resistance);
       const rSub = buildSideSubPill(resistance);
       const resSubEl = document.getElementById("resSubPill");
@@ -1348,12 +1166,10 @@
       supSubEl.className = `sr-sub-pill ${sSub.cls}`;
 
       document.getElementById("atmValue").textContent = meta.atmStrike;
+      // Call Side = R-REVERSAL, Put Side = S-REVERSAL
+      document.getElementById("thCallRev").textContent = state.spotMode ? "R-REVERSAL" : "LTP";
+      document.getElementById("thPutRev").textContent = state.spotMode ? "S-REVERSAL" : "LTP";
 
-      // Column headers based on SPOT toggle
-      document.getElementById("thCallRev").textContent = state.spotMode ? "S-REVERSAL" : "LTP";
-      document.getElementById("thPutRev").textContent = state.spotMode ? "R-REVERSAL" : "LTP";
-
-      // Build Table Rows
       let rowsHtml = "";
       let imagInserted = false;
 
@@ -1362,11 +1178,11 @@
           rowsHtml += renderImaginaryLineRow(data);
           imagInserted = true;
         }
-
         const cItm = row.isAboveImaginary;
         const pItm = !row.isAboveImaginary;
         const cCls = cItm ? "itm" : "";
         const pCls = pItm ? "itm" : "";
+        const strikeCls = row.isAtm ? "td-strike atm-row-strike" : "td-strike";
 
         rowsHtml += `
           <tr>
@@ -1378,7 +1194,7 @@
             ${renderMetricCell(row.call.oi, row.call.oiPct, row.call.oiVel, row.call.oiAccretion, row.call.oiColor, cItm)}
             ${renderMetricCell(row.call.volume, row.call.volPct, row.call.volVel, row.call.volAccretion, row.call.volColor, cItm)}
             ${renderRevCell(row, "call")}
-            <td class="td-strike" data-strike="${row.strike}">${Number(row.strike).toFixed(1)}</td>
+            <td class="${strikeCls}" data-strike="${row.strike}">${Number(row.strike).toFixed(1)}</td>
             ${renderRevCell(row, "put")}
             ${renderMetricCell(row.put.volume, row.put.volPct, row.put.volVel, row.put.volAccretion, row.put.volColor, pItm)}
             ${renderMetricCell(row.put.oi, row.put.oiPct, row.put.oiVel, row.put.oiAccretion, row.put.oiColor, pItm)}
@@ -1392,7 +1208,6 @@
 
       if (!imagInserted) rowsHtml += renderImaginaryLineRow(data);
 
-      // Totals Row (with PE-CE diff in center column)
       const diffOiCls = totals.diffOi >= 0 ? "pos" : "neg";
       rowsHtml += `
         <tr class="totals-row">
@@ -1413,7 +1228,6 @@
       const tbody = document.getElementById("chainBody");
       tbody.innerHTML = rowsHtml;
 
-      // Wire Click Events
       const imagSpotBtn = document.getElementById("imagSpotBtn");
       if (imagSpotBtn) imagSpotBtn.addEventListener("click", () => openOhlcModal(data));
 
@@ -1425,21 +1239,6 @@
         });
       });
 
-      // Right Chart Panel Magical Lines Preview
-      document.getElementById("magicalSlot").innerHTML = `
-        <div class="ml-row ml-r"><span>EOR + 2</span><span>${magicalLines.eorPlus2}</span></div>
-        <div class="ml-row ml-r"><span>EOR + 1</span><span>${magicalLines.eorPlus1}</span></div>
-        <div class="ml-row ml-r"><span>EOR (Resistance)</span><span>${magicalLines.eor}</span></div>
-        <div class="ml-row" style="background:#fefce8;border-left:4px solid #eab308;color:#713f12;"><span>LIVE SPOT</span><span>${Number(meta.spotPrice).toFixed(2)}</span></div>
-        <div class="ml-row ml-s"><span>EOS (Support)</span><span>${magicalLines.eos}</span></div>
-        <div class="ml-row ml-s"><span>EOS - 1</span><span>${magicalLines.eosMinus1}</span></div>
-        <div class="ml-row ml-s"><span>EOS - 2</span><span>${magicalLines.eosMinus2}</span></div>
-        <div style="margin-top:auto;font-size:10.5px;color:#6b7280;text-align:center;">
-          Live 5-Min Candlesticks, AI LTP filter &amp; SET D lines plug in here in Step 6.
-        </div>
-      `;
-
-      // Update COA Modal
       document.getElementById("coaModalTitle").textContent = `LTP Calculator - ${bannerTitle}`;
       document.getElementById("tabBtnScenario").textContent = `${ordinal(scenario.id || 1)} SCENARIO`;
       renderCoaGrid(scenario.id);
@@ -1462,7 +1261,6 @@
       document.getElementById("resLogBody").innerHTML = renderLogs(data.shiftLogs?.resistance);
       document.getElementById("supLogBody").innerHTML = renderLogs(data.shiftLogs?.support);
 
-      // Footer Redis Status
       const st = data.storage;
       const rf = document.getElementById("redisFooter");
       if (st?.enabled && st?.saved) {
@@ -1490,12 +1288,14 @@
     }
 
     function openStrikeModal(row, spotPrice) {
+      const rOff = row.reversals.rOffset ?? Number((row.reversals.rReversalVal - row.strike).toFixed(2));
+      const sOff = row.reversals.sOffset ?? Number((row.strike - row.reversals.sReversalVal).toFixed(2));
       document.getElementById("strikeModalTitle").textContent = `Reversal/Diversion :- Strike ${row.strike}`;
       document.getElementById("strikeModalBody").innerHTML = `
         <div class="mp-list">
-          <div class="mp-row"><span class="mp-k">Spot</span><span>${Number(spotPrice || 0).toFixed(2)}</span></div>
-          <div class="mp-row"><span class="mp-k">S-Reversal (EOS Diversion)</span><span class="pos">${row.reversals.sReversalVal.toFixed(2)}</span></div>
-          <div class="mp-row"><span class="mp-k">R-Reversal (EOR Diversion)</span><span class="neg">${row.reversals.rReversalVal.toFixed(2)}</span></div>
+          <div class="mp-row"><span class="mp-k">Spot Price</span><span>${Number(spotPrice || 0).toFixed(2)}</span></div>
+          <div class="mp-row"><span class="mp-k">R-Reversal (Call / Resistance)</span><span class="neg">${row.reversals.rReversalVal.toFixed(2)} (+${Number(rOff).toFixed(2)})</span></div>
+          <div class="mp-row"><span class="mp-k">S-Reversal (Put / Support)</span><span class="pos">${row.reversals.sReversalVal.toFixed(2)} (-${Number(sOff).toFixed(2)})</span></div>
           <div class="mp-row"><span class="mp-k">CE LTP / Time Value</span><span>${row.call.ltp.toFixed(2)} / ${row.call.tv.toFixed(2)}</span></div>
           <div class="mp-row"><span class="mp-k">PE LTP / Time Value</span><span>${row.put.ltp.toFixed(2)} / ${row.put.tv.toFixed(2)}</span></div>
           <div class="mp-row"><span class="mp-k">IV (CE / PE)</span><span>${row.call.iv.toFixed(2)}% / ${row.put.iv.toFixed(2)}%</span></div>
@@ -1603,11 +1403,10 @@
       });
     });
 
-        fetchLtp();
+    fetchLtp();
     startPolling();
   </script>
   <script src="/chart-module.js"></script>
   <script src="/extras-module.js"></script>
 </body>
 </html>
-    
